@@ -1,0 +1,184 @@
+{
+  "schema_version": "2.0",
+  "tools": [
+    {
+      "name": "Git/GitHub MCP",
+      "type": "mcp",
+      "min_mode": "hackathon",
+      "command": "gh",
+      "fallback": "git CLI",
+      "agents": [
+        "rit",
+        "shardy"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "Context7 MCP",
+      "type": "mcp",
+      "min_mode": "hackathon",
+      "fallback": "Local framework docs",
+      "agents": [
+        "prash",
+        "tejas",
+        "ayush",
+        "mohit"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "Playwright MCP",
+      "type": "mcp",
+      "min_mode": "hackathon",
+      "command": "npx",
+      "fallback": "Local headless browser",
+      "agents": [
+        "isha",
+        "shardy",
+        "ayush",
+        "sarth",
+        "harsh"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "Stitch MCP",
+      "type": "mcp",
+      "min_mode": "hackathon",
+      "fallback": "docs/DESIGN.md + HTML wireframe",
+      "agents": [
+        "isha",
+        "ayush",
+        "mohit",
+        "gurya"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "Firecrawl MCP",
+      "type": "mcp",
+      "min_mode": "mvp",
+      "fallback": "Playwright MCP",
+      "agents": [
+        "harsh",
+        "isha",
+        "prash",
+        "ayush",
+        "tejas",
+        "hritik",
+        "deven"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "Postgres / Supabase MCP",
+      "type": "mcp",
+      "min_mode": "mvp",
+      "fallback": "SQLite local",
+      "agents": [
+        "prash",
+        "chetas"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "PostHog / Mixpanel MCP",
+      "type": "mcp",
+      "min_mode": "bootstrap",
+      "fallback": "Local JSONL funnel log",
+      "agents": [
+        "hritik"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "Vector DB MCP",
+      "type": "mcp",
+      "min_mode": "mvp",
+      "fallback": "Local embeddings / SQLite",
+      "agents": [
+        "tejas"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "Semgrep / Trivy CLI",
+      "type": "cli",
+      "min_mode": "hackathon",
+      "command": "semgrep",
+      "fallback": "Manual 85-check audit",
+      "agents": [
+        "shardy"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "Optics CLI",
+      "type": "cli",
+      "min_mode": "hackathon",
+      "command": "optics",
+      "fallback": "Playwright / Gradle test",
+      "agents": [
+        "vicky",
+        "sarth"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "FFmpeg CLI",
+      "type": "cli",
+      "min_mode": "hackathon",
+      "command": "ffmpeg",
+      "fallback": "Static PNG/SVG assets",
+      "agents": [
+        "deven",
+        "sumedh"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "Hugging Face CLI",
+      "type": "cli",
+      "min_mode": "hackathon",
+      "command": "huggingface-cli",
+      "fallback": "Local ONNX / scikit-learn",
+      "agents": [
+        "tejas"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "Kaggle CLI",
+      "type": "cli",
+      "min_mode": "hackathon",
+      "command": "kaggle",
+      "fallback": "Local notebook",
+      "agents": [
+        "tejas"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "Foundry CLI",
+      "type": "cli",
+      "min_mode": "hackathon",
+      "command": "forge",
+      "fallback": "Hardhat local",
+      "agents": [
+        "vish"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "Flutter CLI",
+      "type": "cli",
+      "min_mode": "hackathon",
+      "command": "flutter",
+      "fallback": "React Native / Expo",
+      "agents": [
+        "mohit"
+      ],
+      "enabled": false
+    }
+  ]
+}

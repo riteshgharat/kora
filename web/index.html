@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>varena — Virtual Agent Office</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- TOP FLOATING NAVBAR NOTCH -->
+  <header class="top-nav">
+    <!-- Top-Left Island -->
+    <div class="island left-island">
+      <div class="brand" title="varena — 4-Region Architectural Agent Studio">
+        <svg class="brand-logo" width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" class="logo-hex" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="16,8 23,12 16,16 9,12" class="logo-desk" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M9 12v7l7 4 7-4v-7" class="logo-desk-side" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="16" cy="12" r="2" class="logo-node"/>
+        </svg>
+        <span class="brand-name">varena</span>
+      </div>
+
+      <select id="projectSelect" class="pill-select" aria-label="Active Workspace"></select>
+
+      <select id="modeSelect" class="pill-select" aria-label="Project Budget Mode">
+        <option value="hackathon">Hackathon ($0)</option>
+        <option value="mvp" selected>MVP ($0–$20/mo)</option>
+        <option value="bootstrap">Bootstrap ($20–$200/mo)</option>
+        <option value="prod">Prod (Enterprise)</option>
+      </select>
+
+      <div id="cfoPill" class="cfo-pill" title="Raj (CFO & FinOps) Live Spend vs Cap">
+        <span class="cfo-coin">$</span>
+        <span id="cfoText">Raj: $1.40 / $20.00</span>
+      </div>
+    </div>
+
+    <!-- Top-Center Notch (4 Tabs + Quick Region Sub-Row) -->
+    <div class="center-stack">
+      <nav class="island center-tabs" aria-label="Studio Views">
+        <button class="nav-tab active" data-view="arena">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><line x1="12" y1="22" x2="12" y2="12"/><polyline points="21 7 12 12 3 7"/></svg>
+          <span>Arena</span>
+        </button>
+        <button class="nav-tab" data-view="kanban">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="5" height="13" rx="1"/></svg>
+          <span>Kanban</span>
+        </button>
+        <button class="nav-tab" data-view="qa">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>QA Feed</span>
+        </button>
+        <button class="nav-tab" data-view="tools">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Tools &amp; Skills</span>
+        </button>
+      </nav>
+
+      <div id="regionPills" class="region-pills">
+        <button class="region-pill active" data-region="overview">Overview</button>
+        <button class="region-pill" data-region="war_room">War Room</button>
+        <button class="region-pill" data-region="maker_lab">Maker Lab</button>
+        <button class="region-pill" data-region="qa_track">QA Track</button>
+        <button class="region-pill" data-region="mission_control">Mission Control</button>
+      </div>
+    </div>
+
+    <!-- Top-Right Island -->
+    <div class="island right-island">
+      <button id="autoFollowBtn" class="auto-follow on" type="button" title="Auto-Director Camera Follow">
+        <span class="af-dot"></span>
+        <span id="autoFollowLabel">Auto-Follow: ON</span>
+        <span class="af-switch"><span class="af-knob"></span></span>
+      </button>
+
+      <button id="commsToggleBtn" class="btn-outline" type="button" title="Toggle Hierarchy &amp; Comms Feed">Comms</button>
+
+      <button id="hireAgentBtn" class="btn-outline" type="button">+ Hire Agent</button>
+
+      <button id="themeToggleBtn" class="btn-icon" type="button" title="Switch Light / Dark Theme" aria-label="Toggle theme">
+        <svg id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="themeIconMoon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+
+      <button id="pipToggleBtn" class="btn-icon mono" type="button" title="Live App Preview PiP">PiP</button>
+
+      <span id="wsBadge" class="ws-badge online" title="WebSocket Stream Status">
+        <span class="ws-dot"></span>
+        <span id="wsBadgeText">Live (Port 4173)</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- VIEW 1: 4-REGION LIVING ARCHITECTURAL STUDIO (HTML5 CANVAS 2D) -->
+  <main id="view-arena" class="view active">
+    <div id="arenaStage" class="arena-stage">
+      <canvas id="studioCanvas"></canvas>
+
+      <!-- Contextual Focus Header Banner (appears when zoomed into a specific room) -->
+      <div id="roomBanner" class="room-banner hidden">
+        <span id="roomBannerTitle" class="room-banner-title"></span>
+        <div id="debateBar" class="debate-bar hidden">
+          <span class="debate-lbl">3-ROUND DEBATE:</span>
+          <span id="dbR1" class="db-step done">R1: Discovery ✓</span>
+          <span class="db-arrow">→</span>
+          <span id="dbR2" class="db-step current">R2: Debate ●</span>
+          <span class="db-arrow">→</span>
+          <span id="dbR3" class="db-step">R3: Rit Tie-Break</span>
+        </div>
+      </div>
+
+      <!-- Hover Tooltip / Blocked Action Floating Overlay -->
+      <div id="blockedOverlay" class="blocked-overlay hidden"></div>
+
+      <!-- Hierarchy & Comms Feed Panel -->
+      <aside id="commsFeedPanel" class="comms-panel" aria-label="Hierarchy &amp; Comms Feed">
+        <div class="comms-head">
+          <div>
+            <div class="comms-title">HIERARCHY &amp; COMMS FEED</div>
+            <div id="commsHierarchySummary" class="comms-sub mono">Rit → Leads → Specialists</div>
+          </div>
+          <button id="commsCloseBtn" class="btn-icon small" type="button" aria-label="Minimize Comms Feed">−</button>
+        </div>
+        <div id="commsFeedList" class="comms-list"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom Bar (Arena View) -->
+    <footer class="bottom-bar">
+      <div class="bottom-left">
+        <span class="bench-title mono">IDLE BENCH (<span id="idleCount">0</span>):</span>
+        <div id="idleBenchTray" class="bench-tray"></div>
+      </div>
+
+      <div class="bottom-center mono">
+        <button id="zoomOutBtn" class="zoom-btn" title="Zoom Out">−</button>
+        <span id="zoomPct" class="zoom-pct">100%</span>
+        <button id="zoomInBtn" class="zoom-btn" title="Zoom In">+</button>
+        <span class="sep">|</span>
+        <button id="zoomResetBtn" class="zoom-btn">Reset</button>
+        <button id="zoomFitBtn" class="zoom-btn">Fit</button>
+      </div>
+
+      <div class="bottom-right mono" id="eventTicker" title="Latest event from .varena/events.jsonl">
+        Waiting for varena events...
+      </div>
+    </footer>
+  </main>
+
+  <!-- VIEW 2: 4-MODE SYNCHRONIZED KANBAN BOARD -->
+  <section id="view-kanban" class="view panel-view">
+    <div class="panel-header">
+      <div>
+        <h1 class="panel-title">Studio Kanban Board</h1>
+        <p class="panel-sub mono">Synced with GET /api/state &amp; .varena/vdocs/TASKS.md across 4 execution modes</p>
+      </div>
+      <div class="panel-actions">
+        <button id="modeRoundtableBtn" class="btn-outline small" data-set-mode="roundtable">Mode 1: Round-Table</button>
+        <button id="modeTinkeringBtn" class="btn-outline small" data-set-mode="tinkering">Mode 2: Tinkering</button>
+        <button id="modeEvaluationBtn" class="btn-outline small" data-set-mode="evaluation">Mode 3: Evaluation</button>
+        <button id="modeLaunchBtn" class="btn-outline small" data-set-mode="launch">Mode 4: Launch</button>
+      </div>
+    </div>
+    <div id="kanbanGrid" class="kanban-grid"></div>
+  </section>
+
+  <!-- VIEW 3: LIVE QA & OPTICS MEDIA FEED -->
+  <section id="view-qa" class="view panel-view">
+    <div class="panel-header">
+      <div>
+        <h1 class="panel-title">QA Test Track &amp; Optics Media Feed</h1>
+        <p class="panel-sub mono">Live .varena/vdocs/AUDIT.md summary &amp; HTTP Range recordings from .varena/recordings/</p>
+      </div>
+      <div class="optics-chain mono">
+        <span class="opt-node pass">XPath</span><span>→</span>
+        <span class="opt-node">Text</span><span>→</span>
+        <span class="opt-node">OCR</span><span>→</span>
+        <span class="opt-node">Image</span><span>→</span>
+        <span class="opt-node ai">AI Recovery</span>
+      </div>
+    </div>
+
+    <div id="auditSummaryBar" class="audit-cards"></div>
+    <div id="recordingsGrid" class="recordings-grid"></div>
+  </section>
+
+  <!-- VIEW 4: TOOLS & SKILLS HUB (DISHA) -->
+  <section id="view-tools" class="view panel-view">
+    <div class="panel-header">
+      <div>
+        <h1 class="panel-title">Tools, MCPs &amp; Skills Control Room <span class="badge-soft">Managed by Disha</span></h1>
+        <p class="panel-sub mono">CLI doctor health checks, harness sync, and agent allocation matrix</p>
+      </div>
+      <div class="panel-actions">
+        <button id="doctorRefreshBtn" class="btn-outline" type="button">Run Doctor</button>
+        <button id="addCustomToolBtn" class="btn-outline" type="button">+ Add Custom Tool</button>
+        <button id="syncHarnessBtn" class="btn-primary" type="button">Sync to Harness</button>
+      </div>
+    </div>
+
+    <div class="tools-split">
+      <!-- Left Panel: Searchable Inventory -->
+      <div class="tools-left card-surface">
+        <div class="tools-search-row">
+          <input id="toolSearchInput" type="search" placeholder="Search MCPs, CLIs, Plugins, Vault Skills..." />
+          <select id="toolTypeFilter">
+            <option value="all">All Types</option>
+            <option value="mcp">MCP</option>
+            <option value="cli">CLI</option>
+            <option value="plugin">Plugin</option>
+            <option value="skill">Skill</option>
+          </select>
+        </div>
+        <div id="toolsInventoryList" class="tools-list"></div>
+      </div>
+
+      <!-- Right Panel: Agent Allocation Matrix -->
+      <div class="tools-right card-surface">
+        <div class="alloc-head">
+          <div>
+            <h2 id="allocToolTitle">Select a Tool or Skill</h2>
+            <p id="allocToolMeta" class="mono muted">Click any item on the left to allocate across agents</p>
+          </div>
+          <span id="allocHealthBadge" class="health-pill ok">OK</span>
+        </div>
+
+        <div class="alloc-fields">
+          <div class="field-row">
+            <div>
+              <label class="field-lbl">Tool / Skill Name</label>
+              <input id="allocName" type="text" placeholder="e.g., Figma MCP" />
+            </div>
+            <div>
+              <label class="field-lbl">Type</label>
+              <select id="allocType">
+                <option value="mcp">MCP</option>
+                <option value="cli">CLI</option>
+                <option value="plugin">Plugin</option>
+                <option value="skill">Skill</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label class="field-lbl">Min PROJECT_MODE</label>
+              <select id="allocMinMode">
+                <option value="hackathon">hackathon ($0)</option>
+                <option value="mvp">mvp ($0–$20/mo)</option>
+                <option value="bootstrap">bootstrap ($20–$200/mo)</option>
+                <option value="prod">prod (Enterprise)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl">Tier-2 Fallback</label>
+              <input id="allocFallback" type="text" placeholder="e.g., Local SVG / CLI fallback" />
+            </div>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <span class="field-lbl">Quick Presets:</span>
+          <button type="button" class="chip-btn" data-preset="all">Assign to All</button>
+          <button type="button" class="chip-btn" data-preset="war_room">War Room</button>
+          <button type="button" class="chip-btn" data-preset="maker_lab">Maker Lab</button>
+          <button type="button" class="chip-btn" data-preset="qa_track">QA Track</button>
+          <button type="button" class="chip-btn" data-preset="mission_control">Mission Control</button>
+          <button type="button" class="chip-btn" data-preset="clear">Clear</button>
+        </div>
+
+        <div id="agentAllocMatrix" class="alloc-matrix"></div>
+
+        <div class="alloc-footer">
+          <button id="disableToolBtn" type="button" class="btn-danger-outline">Disable Tool</button>
+          <button id="saveAllocBtn" type="button" class="btn-primary">Save &amp; Allocate</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT-SIDE DRAWER: AGENT INSPECTOR & CHARACTER CUSTOMIZER -->
+  <aside id="inspectorDrawer" class="drawer hidden" aria-label="Agent Inspector & Staffing">
+    <div class="drawer-head">
+      <span class="drawer-kicker">AGENT INSPECTOR &amp; STAFFING</span>
+      <button id="closeDrawerBtn" class="btn-icon" type="button" aria-label="Close Inspector">✕</button>
+    </div>
+
+    <form id="inspectorForm" class="drawer-body">
+      <input type="hidden" id="insId" />
+
+      <div class="ins-identity">
+        <div id="insMiniAvatar" class="ins-mini-avatar"></div>
+        <div class="ins-id-fields">
+          <input id="insName" class="ins-name-input" type="text" placeholder="Agent Name" required />
+          <input id="insRole" class="ins-role-input" type="text" placeholder="Role Title (Public docs/)" required />
+        </div>
+        <span id="insStatusPill" class="status-badge active">ACTIVE</span>
+      </div>
+
+      <!-- Character & Style Customizer -->
+      <div class="ins-section">
+        <div class="ins-section-head">
+          <span class="ins-section-title">CHARACTER &amp; STYLE CUSTOMIZER</span>
+          <div class="char-head-actions">
+            <button id="randomizeCharBtn" type="button" class="mini-btn" title="Randomize Look">🎲 Random</button>
+            <label class="mini-btn upload-lbl" title="Upload Custom Avatar Image">
+              📷 Upload
+              <input id="avatarUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+            </label>
+            <button id="clearAvatarBtn" type="button" class="mini-btn hidden" title="Back to Illustrated Sprite">↺ Sprite</button>
+          </div>
+        </div>
+
+        <div class="char-grid">
+          <div id="insPortraitBox" class="portrait-box"></div>
+          <div class="char-controls">
+            <label class="sub-lbl">Facial Expression</label>
+            <div id="exprButtons" class="pill-wrap">
+              <button type="button" class="opt-pill" data-expr="Neutral">Neutral</button>
+              <button type="button" class="opt-pill" data-expr="Focused">Focused</button>
+              <button type="button" class="opt-pill active" data-expr="Creative">Creative</button>
+              <button type="button" class="opt-pill" data-expr="Collaborative">Collaborative</button>
+            </div>
+
+            <label class="sub-lbl">Character Style</label>
+            <div id="genderButtons" class="pill-wrap">
+              <button type="button" class="opt-pill" data-gender="male">Male</button>
+              <button type="button" class="opt-pill" data-gender="female">Female</button>
+            </div>
+
+            <label class="sub-lbl">Hair Style</label>
+            <div id="hairStyleButtons" class="pill-wrap">
+              <button type="button" class="opt-pill" data-hstyle="short">Short</button>
+              <button type="button" class="opt-pill" data-hstyle="quiff">Quiff</button>
+              <button type="button" class="opt-pill" data-hstyle="curly">Curly</button>
+              <button type="button" class="opt-pill" data-hstyle="coils">Coils</button>
+              <button type="button" class="opt-pill" data-hstyle="bob">Bob</button>
+              <button type="button" class="opt-pill" data-hstyle="bun">Bun</button>
+              <button type="button" class="opt-pill" data-hstyle="cap">Cap</button>
+            </div>
+
+            <label class="sub-lbl">Outfit Style</label>
+            <div id="outfitStyleButtons" class="pill-wrap">
+              <button type="button" class="opt-pill" data-ostyle="sweater">Sweater</button>
+              <button type="button" class="opt-pill" data-ostyle="hoodie">Hoodie</button>
+              <button type="button" class="opt-pill" data-ostyle="blazer">Blazer</button>
+              <button type="button" class="opt-pill" data-ostyle="tee">Tee</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="char-swatches-panel">
+          <div class="swatch-row">
+            <span class="sub-lbl">Skin</span>
+            <div id="skinSwatches" class="swatches"></div>
+          </div>
+          <div class="swatch-row">
+            <span class="sub-lbl">Hair</span>
+            <div id="hairSwatches" class="swatches"></div>
+            <input id="hairColorPicker" type="color" class="color-dot-picker" title="Custom Hair Color" />
+          </div>
+          <div class="swatch-row">
+            <span class="sub-lbl">Outfit</span>
+            <div id="outfitSwatches" class="swatches"></div>
+            <input id="outfitColorPicker" type="color" class="color-dot-picker" title="Custom Outfit Color" />
+          </div>
+          <div class="swatch-row">
+            <span class="sub-lbl">Extras</span>
+            <div class="acc-toggles">
+              <button id="glassesToggle" type="button" class="glasses-btn" title="Toggle Glasses">
+                <svg width="20" height="12" viewBox="0 0 32 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="9" r="5"/><circle cx="24" cy="9" r="5"/><path d="M13 9h6"/></svg>
+                <span>Glasses</span>
+              </button>
+              <button id="headphonesToggle" type="button" class="glasses-btn" title="Toggle Headphones">
+                <svg width="16" height="14" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="12" width="4" height="6" rx="1.5"/><rect x="18" y="12" width="4" height="6" rx="1.5"/></svg>
+                <span>Headphones</span>
+              </button>
+              <button id="beardToggle" type="button" class="glasses-btn" title="Toggle Facial Hair">
+                <span>Beard</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personality & Tone -->
+      <div class="ins-section">
+        <div class="ins-section-title">PERSONALITY &amp; TONE</div>
+        <div id="styleChips" class="pill-wrap">
+          <button type="button" class="opt-pill" data-style="Caveman">Caveman</button>
+          <button type="button" class="opt-pill" data-style="Analytical">Analytical</button>
+          <button type="button" class="opt-pill active" data-style="Creative">Creative</button>
+          <button type="button" class="opt-pill" data-style="Strict">Strict</button>
+          <button type="button" class="opt-pill" data-style="Pragmatic">Pragmatic</button>
+        </div>
+
+        <div class="tone-wrap">
+          <div class="tone-labels"><span>Concise</span><strong id="toneValueLbl">Creative</strong><span>Expressive</span></div>
+          <input id="toneSlider" type="range" min="0" max="100" value="50" />
+        </div>
+
+        <label class="sub-lbl">System Prompt</label>
+        <textarea id="insPrompt" rows="3" placeholder="Agent responsibilities, taste bias, and guardrails..."></textarea>
+      </div>
+
+      <!-- Allocated Tools & MCPs (Disha) -->
+      <div class="ins-section">
+        <div class="ins-section-title">ALLOCATED TOOLS &amp; MCPs (Disha)</div>
+        <div id="insToolsChips" class="tool-chip-wrap"></div>
+        <div class="sync-note mono">ⓘ Synced to: Antigravity, Claude Code, Codex &amp; OpenCode</div>
+      </div>
+
+      <!-- Reassign Region & Actions -->
+      <div class="ins-section compact">
+        <div class="field-row">
+          <div>
+            <label class="sub-lbl">Studio Region</label>
+            <select id="insRegion">
+              <option value="war_room">1. War Room</option>
+              <option value="maker_lab">2. Maker Lab</option>
+              <option value="qa_track">3. QA Track</option>
+              <option value="mission_control">4. Mission Control</option>
+              <option value="lounge">Studio Lounge (Idle)</option>
+            </select>
+          </div>
+          <div>
+            <label class="sub-lbl">Status</label>
+            <select id="insStatus">
+              <option value="active">Active</option>
+              <option value="idle">Idle</option>
+              <option value="blocked">Blocked</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button type="submit" class="btn-primary flex-1">Save Configuration</button>
+        <button id="reassignPhaseBtn" type="button" class="btn-outline">Reassign to Phase</button>
+        <button id="hireFireBtn" type="button" class="btn-danger-outline">Fire Agent</button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- FLOATING LIVE APP PREVIEW PiP -->
+  <div id="pipWindow" class="pip-window hidden">
+    <div class="pip-bar mono">
+      <span>Live Preview</span>
+      <input id="pipUrl" type="text" value="http://localhost:3000" />
+      <button id="pipReload" type="button">↻</button>
+      <button id="pipClose" type="button">✕</button>
+    </div>
+    <iframe id="pipFrame" src="about:blank" title="Live App Preview"></iframe>
+  </div>
+
+  <!-- INTERACTIVE QUESTION MODAL (ask_user_question MCP) -->
+  <div id="questionModal" class="q-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qModalQuestion">
+    <div class="q-modal-card">
+      <div class="q-modal-head">
+        <div class="q-modal-meta">
+          <span id="qModalAgent" class="q-agent-pill">Rit</span>
+          <span id="qModalTitle" class="q-title-text">Decision Required</span>
+        </div>
+        <button id="qModalCloseBtn" class="btn-icon" type="button" aria-label="Dismiss Question">✕</button>
+      </div>
+      <div class="q-modal-body">
+        <p id="qModalQuestion" class="q-question-text"></p>
+        <p id="qModalContext" class="q-context-text hidden"></p>
+        <div id="qModalOptions" class="q-options-list"></div>
+        <div id="qModalOtherWrap" class="q-other-wrap hidden">
+          <label class="field-lbl" for="qModalOtherInput">Other (Custom Answer)</label>
+          <input id="qModalOtherInput" type="text" placeholder="Type your own choice or guidance..." />
+        </div>
+        <div id="qModalError" class="q-error-text hidden"></div>
+      </div>
+      <div class="q-modal-footer">
+        <span id="qModalModeHint" class="mono muted">Select one option</span>
+        <button id="qModalSubmitBtn" class="btn-primary" type="button">Submit Answer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden mono"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

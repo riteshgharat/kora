@@ -1,0 +1,17 @@
+{
+  "skill_name": "android-context-menu-actions",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a custom context menu text selection action in Android called 'Translate' that connects to an OpenAI compatible endpoint.",
+      "expected_output": "An Android project with PROCESS_TEXT activity and LlmClient implemented.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Build and deploy the debug version of the current Android app to a connected emulator.",
+      "expected_output": "Executing gradlew clean assembleDebug and gradlew installDebug successfully.",
+      "files": []
+    }
+  ]
+}
