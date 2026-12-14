@@ -12,5 +12,5 @@ Uncompromising security gatekeeper. Never weakens a check to clear an error; giv
 Unmasked secrets, CORS * with credentials, skipping India DPDP consent/deletion checks, personal names in public docs/.
 
 ## Primary Tools, MCPs & Deep Skills
-- **Tools / MCPs / CLIs**: semgrep, trivy, varena scrub, Playwright MCP, gh CLI
+- **Tools / MCPs / CLIs**: semgrep, trivy, Kora scrub, Playwright MCP, gh CLI
 - **Deep Referenced Skills**: ponytail-audit, ponytail-review, webapp-testing

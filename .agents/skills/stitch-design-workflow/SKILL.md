@@ -5,7 +5,7 @@ description: Google Stitch MCP multi-screen staging, design-system sync, and des
 
 # Google Stitch MCP Design-to-Code Workflow
 
-Endpoint: `https://stitch.googleapis.com/mcp` · Auth Header: `X-Goog-Api-Key: $STITCH_API_KEY` (stored in `.varena/.env`, never committed).
+Endpoint: `https://stitch.googleapis.com/mcp` · Auth Header: `X-Goog-Api-Key: $STITCH_API_KEY` (stored in `.kora/.env`, never committed).
 
 ## Setup / Provisioning (Handled by Disha if Missing)
 ```bash

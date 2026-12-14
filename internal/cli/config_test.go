@@ -19,8 +19,8 @@ func TestConfigInteractiveToggleAndEnum(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chdir(origWD) })
 
-	// 1) Toggle #1 (VARENA_AUTO_DASHBOARD: true -> false)
-	// 2) Select #9 (VARENA_CAVEMAN_MODE: full -> choose 4 = ultra)
+	// 1) Toggle #1 (KORA_AUTO_DASHBOARD: true -> false)
+	// 2) Select #9 (KORA_CAVEMAN_MODE: full -> choose 4 = ultra)
 	// 3) Quit with 'q'
 	in := strings.NewReader("1\n9\n4\nq\n")
 	var out bytes.Buffer
@@ -29,26 +29,26 @@ func TestConfigInteractiveToggleAndEnum(t *testing.T) {
 	}
 
 	cfg := LoadEnvConfig(tmp)
-	if cfg["VARENA_AUTO_DASHBOARD"] != "false" {
-		t.Errorf("expected VARENA_AUTO_DASHBOARD=false, got %q", cfg["VARENA_AUTO_DASHBOARD"])
+	if cfg["KORA_AUTO_DASHBOARD"] != "false" {
+		t.Errorf("expected KORA_AUTO_DASHBOARD=false, got %q", cfg["KORA_AUTO_DASHBOARD"])
 	}
-	if cfg["VARENA_CAVEMAN_MODE"] != "ultra" {
-		t.Errorf("expected VARENA_CAVEMAN_MODE=ultra, got %q", cfg["VARENA_CAVEMAN_MODE"])
+	if cfg["KORA_CAVEMAN_MODE"] != "ultra" {
+		t.Errorf("expected KORA_CAVEMAN_MODE=ultra, got %q", cfg["KORA_CAVEMAN_MODE"])
 	}
-	if cfg["VARENA_CAVEMAN_REVIEW_MODE"] != "lite" {
-		t.Errorf("expected VARENA_CAVEMAN_REVIEW_MODE=lite, got %q", cfg["VARENA_CAVEMAN_REVIEW_MODE"])
+	if cfg["KORA_CAVEMAN_REVIEW_MODE"] != "lite" {
+		t.Errorf("expected KORA_CAVEMAN_REVIEW_MODE=lite, got %q", cfg["KORA_CAVEMAN_REVIEW_MODE"])
 	}
-	if cfg["VARENA_PONTAIL_QUALITY"] != "true" {
-		t.Errorf("expected VARENA_PONTAIL_QUALITY=true, got %q", cfg["VARENA_PONTAIL_QUALITY"])
+	if cfg["KORA_PONTAIL_QUALITY"] != "true" {
+		t.Errorf("expected KORA_PONTAIL_QUALITY=true, got %q", cfg["KORA_PONTAIL_QUALITY"])
 	}
 
-	// Verify comments were preserved in .varena/.env
-	raw, err := os.ReadFile(filepath.Join(tmp, ".varena", ".env"))
+	// Verify comments were preserved in .kora/.env
+	raw, err := os.ReadFile(filepath.Join(tmp, ".kora", ".env"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(raw), "# Default caveman level for chat") {
-		t.Errorf("expected .varena/.env comments to be preserved")
+		t.Errorf("expected .kora/.env comments to be preserved")
 	}
 }
 
@@ -64,7 +64,7 @@ func TestConfigSetAndListFlags(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chdir(origWD) })
 
 	var out bytes.Buffer
-	if err := configWithIO([]string{"--set", "VARENA_CAVEMAN_MODE=ultra"}, strings.NewReader(""), &out); err != nil {
+	if err := configWithIO([]string{"--set", "KORA_CAVEMAN_MODE=ultra"}, strings.NewReader(""), &out); err != nil {
 		t.Fatalf("config --set failed: %v", err)
 	}
 
@@ -72,21 +72,21 @@ func TestConfigSetAndListFlags(t *testing.T) {
 	if err := configWithIO([]string{"--list"}, strings.NewReader(""), &out); err != nil {
 		t.Fatalf("config --list failed: %v", err)
 	}
-	if !strings.Contains(out.String(), "VARENA_CAVEMAN_MODE") || !strings.Contains(out.String(), "ultra") {
-		t.Errorf("expected VARENA_CAVEMAN_MODE=ultra in list output, got:\n%s", out.String())
+	if !strings.Contains(out.String(), "KORA_CAVEMAN_MODE") || !strings.Contains(out.String(), "ultra") {
+		t.Errorf("expected KORA_CAVEMAN_MODE=ultra in list output, got:\n%s", out.String())
 	}
 
 	out.Reset()
-	if err := configWithIO([]string{"--set", "VARENA_HEAVY_MODEL=opus"}, strings.NewReader(""), &out); err != nil {
-		t.Fatalf("config --set VARENA_HEAVY_MODEL failed: %v", err)
+	if err := configWithIO([]string{"--set", "KORA_HEAVY_MODEL=opus"}, strings.NewReader(""), &out); err != nil {
+		t.Fatalf("config --set KORA_HEAVY_MODEL failed: %v", err)
 	}
-	if cfg := LoadEnvConfig(tmp); cfg["VARENA_HEAVY_MODEL"] != "opus" {
-		t.Errorf("expected VARENA_HEAVY_MODEL=opus, got %q", cfg["VARENA_HEAVY_MODEL"])
+	if cfg := LoadEnvConfig(tmp); cfg["KORA_HEAVY_MODEL"] != "opus" {
+		t.Errorf("expected KORA_HEAVY_MODEL=opus, got %q", cfg["KORA_HEAVY_MODEL"])
 	}
 
 	out.Reset()
-	if err := configWithIO([]string{"--set", "VARENA_UI_LIBRARY=base-ui"}, strings.NewReader(""), &out); err != nil {
-		t.Fatalf("config --set VARENA_UI_LIBRARY failed: %v", err)
+	if err := configWithIO([]string{"--set", "KORA_UI_LIBRARY=base-ui"}, strings.NewReader(""), &out); err != nil {
+		t.Fatalf("config --set KORA_UI_LIBRARY failed: %v", err)
 	}
 	if err := configWithIO([]string{"--set", "STITCH_API_KEY=AIzaSyExampleKey12345"}, strings.NewReader(""), &out); err != nil {
 		t.Fatalf("config --set STITCH_API_KEY failed: %v", err)

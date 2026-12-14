@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>varena — Virtual Agent Office</title>
+  <title>KORA — Virtual Agent Office</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -11,14 +11,14 @@
   <header class="top-nav">
     <!-- Top-Left Island -->
     <div class="island left-island">
-      <div class="brand" title="varena — 4-Region Architectural Agent Studio">
+      <div class="brand" title="KORA — 4-Region Architectural Agent Studio">
         <svg class="brand-logo" width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
           <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" class="logo-hex" stroke-width="2.2" stroke-linejoin="round"/>
           <polygon points="16,8 23,12 16,16 9,12" class="logo-desk" stroke-width="1.5" stroke-linejoin="round"/>
           <path d="M9 12v7l7 4 7-4v-7" class="logo-desk-side" stroke-width="1.5" stroke-linejoin="round"/>
           <circle cx="16" cy="12" r="2" class="logo-node"/>
         </svg>
-        <span class="brand-name">varena</span>
+        <span class="brand-name">KORA</span>
       </div>
 
       <select id="projectSelect" class="pill-select" aria-label="Active Workspace"></select>
@@ -142,8 +142,8 @@
         <button id="zoomFitBtn" class="zoom-btn">Fit</button>
       </div>
 
-      <div class="bottom-right mono" id="eventTicker" title="Latest event from .varena/events.jsonl">
-        Waiting for varena events...
+      <div class="bottom-right mono" id="eventTicker" title="Latest event from .kora/events.jsonl">
+        Waiting for KORA events...
       </div>
     </footer>
   </main>
@@ -153,7 +153,7 @@
     <div class="panel-header">
       <div>
         <h1 class="panel-title">Studio Kanban Board</h1>
-        <p class="panel-sub mono">Synced with GET /api/state &amp; .varena/vdocs/TASKS.md across 4 execution modes</p>
+        <p class="panel-sub mono">Synced with GET /api/state &amp; .kora/vdocs/TASKS.md across 4 execution modes</p>
       </div>
       <div class="panel-actions">
         <button id="modeRoundtableBtn" class="btn-outline small" data-set-mode="roundtable">Mode 1: Round-Table</button>
@@ -170,7 +170,7 @@
     <div class="panel-header">
       <div>
         <h1 class="panel-title">QA Test Track &amp; Optics Media Feed</h1>
-        <p class="panel-sub mono">Live .varena/vdocs/AUDIT.md summary &amp; HTTP Range recordings from .varena/recordings/</p>
+        <p class="panel-sub mono">Live .kora/vdocs/AUDIT.md summary &amp; HTTP Range recordings from .kora/recordings/</p>
       </div>
       <div class="optics-chain mono">
         <span class="opt-node pass">XPath</span><span>→</span>

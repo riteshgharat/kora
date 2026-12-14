@@ -96,16 +96,16 @@ func TestGlobalSetupInitGitignoreAndAutoToggle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, entry := range []string{".varena/", "ref/", "inspirations/", "*.mp4", "*.mov", "AGENTS.md", "CLAUDE.md", "Rules.md", ".agents/", ".claude/"} {
+	for _, entry := range []string{".kora/", "ref/", "inspirations/", "*.mp4", "*.mov", "AGENTS.md", "CLAUDE.md", "Rules.md", ".agents/", ".claude/"} {
 		if !strings.Contains(string(gi), entry) {
 			t.Errorf("expected %q in .gitignore, got:\n%s", entry, string(gi))
 		}
 	}
 	for _, rel := range []string{
-		filepath.Join(".varena", "inspirations", "moodboards"),
-		filepath.Join(".varena", "inspirations", "competitors"),
-		filepath.Join(".varena", "inspirations", "flows"),
-		filepath.Join(".varena", "inspirations", "README.md"),
+		filepath.Join(".kora", "inspirations", "moodboards"),
+		filepath.Join(".kora", "inspirations", "competitors"),
+		filepath.Join(".kora", "inspirations", "flows"),
+		filepath.Join(".kora", "inspirations", "README.md"),
 	} {
 		if _, err := os.Stat(filepath.Join(proj, rel)); err != nil {
 			t.Errorf("expected %s to exist after Init: %v", rel, err)
@@ -113,14 +113,14 @@ func TestGlobalSetupInitGitignoreAndAutoToggle(t *testing.T) {
 	}
 	initCfg := LoadEnvConfig(proj)
 	for k, want := range map[string]string{
-		"VARENA_REF_DIR":              "./ref",
-		"VARENA_INSPIRATIONS_DIR":     "./.varena/inspirations",
-		"VARENA_COMPETITOR_SHOTS_DIR": "./.varena/inspirations/competitors",
-		"VARENA_DESIGN_STAGING":       "stitch",
-		"VARENA_UI_LIBRARY":           "auto",
+		"KORA_REF_DIR":              "./ref",
+		"KORA_INSPIRATIONS_DIR":     "./.kora/inspirations",
+		"KORA_COMPETITOR_SHOTS_DIR": "./.kora/inspirations/competitors",
+		"KORA_DESIGN_STAGING":       "stitch",
+		"KORA_UI_LIBRARY":           "auto",
 	} {
 		if initCfg[k] != want {
-			t.Errorf("expected %s=%q in .varena/.env, got %q", k, want, initCfg[k])
+			t.Errorf("expected %s=%q in .kora/.env, got %q", k, want, initCfg[k])
 		}
 	}
 
@@ -128,7 +128,7 @@ func TestGlobalSetupInitGitignoreAndAutoToggle(t *testing.T) {
 		t.Fatalf("Auto on failed: %v", err)
 	}
 	cfg := LoadEnvConfig(proj)
-	if cfg["VARENA_AUTO_MODE"] != "true" || cfg["VARENA_REQUIRE_PHASE_GATES"] != "false" {
+	if cfg["KORA_AUTO_MODE"] != "true" || cfg["KORA_REQUIRE_PHASE_GATES"] != "false" {
 		t.Errorf("unexpected auto-on env: %+v", cfg)
 	}
 
@@ -136,7 +136,7 @@ func TestGlobalSetupInitGitignoreAndAutoToggle(t *testing.T) {
 		t.Fatalf("Auto off failed: %v", err)
 	}
 	cfg = LoadEnvConfig(proj)
-	if cfg["VARENA_AUTO_MODE"] != "false" || cfg["VARENA_REQUIRE_PHASE_GATES"] != "true" {
+	if cfg["KORA_AUTO_MODE"] != "false" || cfg["KORA_REQUIRE_PHASE_GATES"] != "true" {
 		t.Errorf("unexpected auto-off env: %+v", cfg)
 	}
 }
@@ -169,5 +169,34 @@ func TestInitSharedUsesRoleTitlesOnly(t *testing.T) {
 	}
 	if !strings.Contains(string(agentsMD), "CEO & Orchestrator") {
 		t.Errorf("shared AGENTS.md missing Role Title, got: %s", string(agentsMD))
+	}
+}
+
+func TestSetupInHomeInitializesOnlyDotKoraNotGlobalSkills(t *testing.T) {
+	tmpHome := t.TempDir()
+	t.Setenv("USERPROFILE", tmpHome)
+	t.Setenv("HOME", tmpHome)
+
+	origWD, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(tmpHome); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(origWD) })
+
+	var out bytes.Buffer
+	if err := setupWithIO([]string{}, mockAgentsFS(), &out); err != nil {
+		t.Fatalf("setup in home failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(tmpHome, ".kora", "vault", "skills")); err != nil {
+		t.Errorf("expected ~/.kora/vault/skills initialized: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(tmpHome, ".kora", ".env")); err != nil {
+		t.Errorf("expected ~/.kora/.env initialized: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(tmpHome, ".agents", "skills")); !os.IsNotExist(err) {
+		t.Errorf("expected setup in HOME NOT to dump skills into ~/.agents/skills")
 	}
 }

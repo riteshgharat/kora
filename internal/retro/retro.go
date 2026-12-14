@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"varena/internal/models"
-	"varena/internal/soul"
+	"kora/internal/models"
+	"kora/internal/soul"
 )
 
 // RetroOptions configures a RunRetro invocation.
@@ -50,23 +50,35 @@ type RetroResult struct {
 	ReputationPath    string                          `json:"reputation_path,omitempty"`
 }
 
-// ReputationPath returns <homeDir>/.varena/reputation.json.
+// ReputationPath returns <homeDir>/.kora/reputation.json.
 func ReputationPath(homeDir string) (string, error) {
 	resolved, err := resolveHomeDir(homeDir)
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(resolved, ".varena", "reputation.json"), nil
+	return filepath.Join(resolved, ".kora", "reputation.json"), nil
 }
 
-// LoadReputation reads <homeDir>/.varena/reputation.json, returning an initialized
-// empty ledger if the file does not exist yet.
+// LoadReputation reads <homeDir>/.kora/reputation.json (falling back read-only to ~/.varena/reputation.json),
+// returning an initialized empty ledger if the file does not exist yet.
 func LoadReputation(homeDir string) (*soul.ReputationLedger, error) {
 	p, err := ReputationPath(homeDir)
 	if err != nil {
 		return nil, err
 	}
 	raw, err := os.ReadFile(p)
+	if os.IsNotExist(err) {
+		if resolved, rerr := resolveHomeDir(homeDir); rerr == nil {
+			legacyDir := models.ResolveReadStateDir(resolved)
+			if filepath.Base(legacyDir) == models.LegacyStateDirName {
+				if lraw, lerr := os.ReadFile(filepath.Join(legacyDir, "reputation.json")); lerr == nil {
+					raw = lraw
+					err = nil
+					p = filepath.Join(legacyDir, "reputation.json")
+				}
+			}
+		}
+	}
 	if os.IsNotExist(err) {
 		return &soul.ReputationLedger{
 			SchemaVersion: "1.0",
@@ -90,7 +102,7 @@ func LoadReputation(homeDir string) (*soul.ReputationLedger, error) {
 	return &rep, nil
 }
 
-// SaveReputation writes rep atomically to <homeDir>/.varena/reputation.json.
+// SaveReputation writes rep atomically to <homeDir>/.kora/reputation.json.
 func SaveReputation(homeDir string, rep *soul.ReputationLedger) error {
 	if rep == nil {
 		return fmt.Errorf("reputation ledger is nil")
@@ -133,8 +145,8 @@ type eventAnalysis struct {
 	PrimaryAgentID   string
 }
 
-// RunRetro analyzes events & optional findings, appends a structured lesson to .varena/vdocs/LESSONS.md,
-// promotes scars to global & local SOUL.md, updates ~/.varena/reputation.json deterministically,
+// RunRetro analyzes events & optional findings, appends a structured lesson to .kora/vdocs/LESSONS.md,
+// promotes scars to global & local SOUL.md, updates ~/.kora/reputation.json deterministically,
 // and injects updated souls & escalation flags into workspace files.
 func RunRetro(cwd, homeDir string, opts RetroOptions) (*RetroResult, error) {
 	if strings.TrimSpace(cwd) == "" {
@@ -152,7 +164,7 @@ func RunRetro(cwd, homeDir string, opts RetroOptions) (*RetroResult, error) {
 		}
 	}
 
-	events, err := readEvents(filepath.Join(cwd, ".varena", "events.jsonl"))
+	events, err := readEvents(filepath.Join(models.ResolveReadStateDir(cwd), "events.jsonl"))
 	if err != nil {
 		return nil, err
 	}
@@ -275,8 +287,8 @@ func RunRetro(cwd, homeDir string, opts RetroOptions) (*RetroResult, error) {
 		}
 	}
 
-	// 3. Append structured lesson entry to .varena/vdocs/LESSONS.md.
-	lessonsPath := filepath.Join(cwd, ".varena", "vdocs", "LESSONS.md")
+	// 3. Append structured lesson entry to .kora/vdocs/LESSONS.md.
+	lessonsPath := filepath.Join(models.ResolveWriteStateDir(cwd), "vdocs", "LESSONS.md")
 	if err := appendLessonEntry(lessonsPath, agents, opts, analysis, promoted, targetAgentID, now); err != nil {
 		return nil, err
 	}
@@ -702,7 +714,7 @@ func appendLessonEntry(path string, agents []models.AgentConfig, opts RetroOptio
 	actions := strings.TrimSpace(opts.Actions)
 	if actions == "" {
 		var parts []string
-		parts = append(parts, fmt.Sprintf("Analyzed %d event(s) (%d flagged) in .varena/events.jsonl.", len(analysis.Events), analysis.FlaggedCount))
+		parts = append(parts, fmt.Sprintf("Analyzed %d event(s) (%d flagged) in .kora/events.jsonl.", len(analysis.Events), analysis.FlaggedCount))
 		if len(analysis.SummaryActions) > 0 {
 			parts = append(parts, strings.Join(analysis.SummaryActions, "; "))
 		}
@@ -777,7 +789,7 @@ func formatAgentLabel(agents []models.AgentConfig, id string) string {
 }
 
 func loadWorkspaceAgents(cwd string) []models.AgentConfig {
-	raw, err := os.ReadFile(filepath.Join(cwd, ".varena", "agents.config.json"))
+	raw, err := os.ReadFile(filepath.Join(models.ResolveReadStateDir(cwd), "agents.config.json"))
 	if err == nil {
 		var agents []models.AgentConfig
 		if json.Unmarshal(raw, &agents) == nil && len(agents) > 0 {
@@ -799,7 +811,7 @@ func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dir, ".varena-tmp-*")
+	tmp, err := os.CreateTemp(dir, ".kora-tmp-*")
 	if err != nil {
 		return err
 	}

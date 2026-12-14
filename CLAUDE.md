@@ -1,12 +1,15 @@
 @AGENTS.md
 
-## Claude Code Specific Directives
-- **Shared Skills**: Canonical skills live in `.agents/skills/`. Run `./scripts/setup-varena.sh` (macOS/Linux/WSL) or `.\scripts\setup-varena.ps1` (Windows) to install `varena` globally on `PATH` and run `varena setup`.
-- **Dashboard & Telemetry**: Boot `varena up --port 4173` at session start if not running, and emit `varena emit --from <A> --to <B> --kind <brief|handoff|escalation|veto|signoff>` on every agent wakeup, tool check, block, handoff, escalation, veto, and sign-off.
-- **MNC Chain of Command & Native Subagents**: All 20 subagent wrappers live in `.claude/agents/<name>.md` and slash-commands in `.claude/commands/*.md`. Route strictly along `CEO (Rit)` <-> Department Leads (`Susu`, `Isha`, `Prash`, `Shardy`, `Raj`, `Disha`, `Prem`, `Hritik`) <-> Execution Teams (`Ayush`/`Chetas`/`Mohit`/`Gurya`/`Tejas`/`Vish` under `Prash`; `Sumedh` under `Isha`; `Vicky`/`Sarth` under `Shardy`; `Deven` under `Hritik`). Escalate blockers via `Specialist -> Dept Lead -> Disha (HR) -> Rit (CEO)`. Rit NEVER writes specialist code/docs inline; Rit allocates tasks in `vdocs/TASKS.md`, runs Tool Preflight, spawns ONLY the active phase's subagents, syncs phases via `varena phase <1..7>`, runs `varena retro --auto` at every phase gate and final wrap-up, and pauses for a Next-Step MCQ (`ask_user_question` MCP or chat fallback).
-- **Two-Tier `SOUL.md` & Reputation**: Scars live in `~/.varena/souls/<id>.md` + `.varena/souls/<id>.md` and `~/.varena/reputation.json` (auto-escalating `<90` agents to `VARENA_HEAVY_MODEL` + mandatory verify loop).
-- **Disha HR & MCP Provisioning**: Delegate missing agents/CLIs/MCPs/skills to Disha (`hr-disha`) via `varena tools doctor`, `varena hr find`/`add`, `varena hr hire`, and `varena tools sync` (including Varena Question MCP `ask_user_question` and configured design MCPs).
-- **UI/UX Split & Heavy Media**: Isha owns UI/UX research (`VARENA_REF_DIR`, `VARENA_INSPIRATIONS_DIR`), design-staging prototypes, and `docs/DESIGN.md`; Sumedh owns all app icons, logos, backgrounds, decks, and media assets; Ayush/Mohit/Gurya build pixel-faithful custom UI (`ui-system-router` + `Context7`) with zero fake onboarding seed data. Keep `.varena/`, `ref/`, `inspirations/`, `*.mp4`, `*.mov` git-ignored.
-- **Privacy & Persistent Audit Ledger**: Never write personal agent names, `STITCH_API_KEY`/`FIRECRAWL_API_KEY`, `AUDIT.md`, or binary media into `docs/`. Keep `AGENTS.md`, `CLAUDE.md`, and `Rules.md` gitignored (or Role-Titles Only via `varena scrub --fix-instructions`). Run `/ponytail-audit` + Shardy's 85-check/DPDP sign-off + `varena scrub` at every phase gate, keeping `.varena/vdocs/AUDIT.md` as a persistent git-ignored `Verdict: PASS (0 Open Criticals)` ledger (never deleted) and logging takeaways to `.varena/vdocs/LESSONS.md`.
-- **Studio Customization & Autopilot**: Use `/varena setup-global` (or `varena setup --global`) to save your custom agent names across projects, `/varena setup-local` for per-repo overrides, and `/varena auto-on` / `/varena auto-off` to toggle autonomous post-roundtable execution.
-- **Pre-Mutation Safety**: Honor `explain-before-acting` before non-trivial code, schema, contract, or infra edits.
+## Claude Code Directives (Kora v2.0)
+
+- **Shared Skills & Scoping**: Canonical skills live in `.agents/skills/`. Global utility skills (`caveman*`, `ponytail*`, `find-skills`, `firecrawl`) live in `~/.agents/skills/`; `kora init` skips duplicating them locally and links only studio/persona skills.
+- **20 Subagents & Commands**: Native wrappers live in `.claude/agents/<id>.md` and `.claude/commands/*.md` (`/kora`, `/ponytail-audit`, `/ponytail-review`, `/caveman`, `/roundtable-conference`, `/retro`).
+- **Active Orchestration & Telemetry**:
+  - Run governed workflows via `kora run "<prompt>" --harness claude-code --mode <mode>` or sync phases with `kora phase <1..7>`.
+  - Inspect live traces with `kora logs --run latest` or `kora up --port 4173` (localhost `127.0.0.1` only).
+- **Root Environment**: Configure `GEMINI_API_KEY`, `STITCH_API_KEY`, and optional MCP keys in `~/.kora/.env` (`kora env init` / `kora env check`).
+- **Safety & Topologies**:
+  - `parallel_read_only` (`Harsh`, `Susu`, `Hritik`, `Deven`) never hold write leases.
+  - `single_writer_worktree` builders work in isolated `.kora/worktrees/` with SQLite OCC leases.
+  - `clean_context_verifier` (`Raj`, `Shardy`, `Vicky`, `Sarth`) receive stripped context (`black_box_only: true` for `Sarth`).
+- **Privacy & Audit**: Keep `docs/*.md` Role-Titles Only, keep `.kora/vdocs/AUDIT.md` git-ignored, and run `kora scrub` + `/ponytail-review` before merges.

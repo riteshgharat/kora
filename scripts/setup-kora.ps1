@@ -4,11 +4,11 @@ $RootDir = Split-Path -Parent $PSScriptRoot
 Set-Location $RootDir
 
 if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
-    Write-Error "[varena error] Go 1.22+ is required. Install Go from https://go.dev/dl/ and retry."
+    Write-Error "[Kora error] Go 1.22+ is required. Install Go from https://go.dev/dl/ and retry."
     exit 1
 }
 
-Write-Host "[varena] Installing CLI globally..." -ForegroundColor Cyan
+Write-Host "[Kora] Installing CLI globally..." -ForegroundColor Cyan
 go mod tidy
 go install -ldflags="-s -w" .
 
@@ -38,11 +38,11 @@ if (-not $SessionEntries) {
     $env:PATH = "$GoBin;$env:PATH"
 }
 
-$VarenaExe = Join-Path $GoBin "varena.exe"
-if (Test-Path $VarenaExe) {
-    Write-Host "[varena] Syncing skills & personas to ~/.varena/vault/..." -ForegroundColor Cyan
-    & $VarenaExe setup --vault-only
+$KoraExe = Join-Path $GoBin "Kora.exe"
+if (Test-Path $KoraExe) {
+    Write-Host "[Kora] Syncing skills & personas to ~/.kora/vault/..." -ForegroundColor Cyan
+    & $KoraExe setup --vault-only
 }
-Write-Host "[OK] varena installed at: $VarenaExe" -ForegroundColor Green
-Write-Host "Optional: run 'varena setup --global --set rit=YourName,...' (or '/varena setup-global' in chat) to customize your agent roster across all projects." -ForegroundColor Yellow
-Write-Host "Run 'varena init' inside any project to scaffold .varena/, docs/, vdocs/, and local rules." -ForegroundColor Cyan
+Write-Host "[OK] Kora installed at: $KoraExe" -ForegroundColor Green
+Write-Host "Optional: run 'Kora setup --global --set rit=YourName,...' (or '/Kora setup-global' in chat) to customize your agent roster across all projects." -ForegroundColor Yellow
+Write-Host "Run 'Kora init' inside any project to scaffold .kora/, docs/, vdocs/, and local rules." -ForegroundColor Cyan

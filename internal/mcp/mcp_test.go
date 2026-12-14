@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"varena/internal/models"
+	"kora/internal/models"
 )
 
 type rpcFrame struct {
@@ -116,7 +116,7 @@ func TestServeStdioLifecycleAndOfflineFallback(t *testing.T) {
 	if initRes.ProtocolVersion != "2024-11-05" {
 		t.Errorf("unexpected protocolVersion %q", initRes.ProtocolVersion)
 	}
-	if initRes.ServerInfo["name"] != "varena-mcp" || initRes.ServerInfo["version"] != "3.1.0" {
+	if initRes.ServerInfo["name"] != "kora-mcp" || initRes.ServerInfo["version"] != "2.0.0-dev" {
 		t.Errorf("unexpected serverInfo: %+v", initRes.ServerInfo)
 	}
 
@@ -155,7 +155,7 @@ func TestServeStdioLifecycleAndOfflineFallback(t *testing.T) {
 	}
 
 	// Verify questions.jsonl
-	qRaw, err := os.ReadFile(filepath.Join(ws, ".varena", "questions.jsonl"))
+	qRaw, err := os.ReadFile(filepath.Join(ws, ".kora", "questions.jsonl"))
 	if err != nil {
 		t.Fatalf("read questions.jsonl: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestServeStdioLifecycleAndOfflineFallback(t *testing.T) {
 	}
 
 	// Verify events.jsonl has tool_blocked event
-	evRaw, err := os.ReadFile(filepath.Join(ws, ".varena", "events.jsonl"))
+	evRaw, err := os.ReadFile(filepath.Join(ws, ".kora", "events.jsonl"))
 	if err != nil {
 		t.Fatalf("read events.jsonl: %v", err)
 	}
@@ -259,11 +259,11 @@ func TestServeStdioLiveDashboardAnswered(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Verify .varena/.env port resolution works when Port <= 0.
-	if err := os.MkdirAll(filepath.Join(ws, ".varena"), 0o755); err != nil {
+	// Verify .kora/.env port resolution works when Port <= 0.
+	if err := os.MkdirAll(filepath.Join(ws, ".kora"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(ws, ".varena", ".env"), []byte("VARENA_DASHBOARD_PORT="+portStr+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(ws, ".kora", ".env"), []byte("KORA_DASHBOARD_PORT="+portStr+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if resolved := resolvePortFromEnv(ws); resolved != port {
@@ -277,7 +277,7 @@ func TestServeStdioLiveDashboardAnswered(t *testing.T) {
 
 	err = ServeStdio(ctx, Config{
 		Workspace:    ws,
-		Port:         0, // resolved from .varena/.env
+		Port:         0, // resolved from .kora/.env
 		PollInterval: 15 * time.Millisecond,
 		WaitTimeout:  2 * time.Second,
 	}, strings.NewReader(reqLine), &out)

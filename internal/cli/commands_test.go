@@ -10,10 +10,10 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"varena/internal/hr"
-	"varena/internal/models"
-	"varena/internal/retro"
-	"varena/internal/soul"
+	"kora/internal/hr"
+	"kora/internal/models"
+	"kora/internal/retro"
+	"kora/internal/soul"
 )
 
 func fullCoreMockFS() fstest.MapFS {
@@ -95,9 +95,9 @@ func TestSetupVaultOnlyDoesNotModifyWorkspace(t *testing.T) {
 		t.Fatalf("setup --vault-only failed: %v", err)
 	}
 
-	vaultDir := filepath.Join(home, ".varena", "vault")
+	vaultDir := filepath.Join(home, ".kora", "vault")
 	for _, rel := range []string{
-		filepath.Join("skills", "varena", "SKILL.md"),
+		filepath.Join("skills", "kora", "SKILL.md"),
 		filepath.Join("skills", "ponytail-audit", "SKILL.md"),
 		filepath.Join("skills", "explain-before-acting", "SKILL.md"),
 		filepath.Join("skills", "karpathy-guidelines", "SKILL.md"),
@@ -108,7 +108,7 @@ func TestSetupVaultOnlyDoesNotModifyWorkspace(t *testing.T) {
 		}
 	}
 
-	for _, forbidden := range []string{".agents", ".claude", ".varena", "AGENTS.md", "CLAUDE.md", "Rules.md"} {
+	for _, forbidden := range []string{".agents", ".claude", ".kora", "AGENTS.md", "CLAUDE.md", "Rules.md"} {
 		if _, err := os.Stat(filepath.Join(proj, forbidden)); !os.IsNotExist(err) {
 			t.Errorf("expected %s NOT to be created in cwd during --vault-only setup", forbidden)
 		}
@@ -121,7 +121,7 @@ func TestInitAndHydrateSyncVaultClaudeToolsAndSouls(t *testing.T) {
 	chdirTemp(t, proj)
 
 	// Pre-populate vault with hr-disha and aiml-tejas to verify Init still extracts newly added skills additively.
-	vaultDir := filepath.Join(home, ".varena", "vault")
+	vaultDir := filepath.Join(home, ".kora", "vault")
 	for _, old := range []string{"hr-disha", "aiml-tejas"} {
 		p := filepath.Join(vaultDir, "skills", old)
 		if err := os.MkdirAll(p, 0o755); err != nil {
@@ -153,7 +153,7 @@ func TestInitAndHydrateSyncVaultClaudeToolsAndSouls(t *testing.T) {
 	for _, rel := range []string{
 		filepath.Join(".claude", "agents", "rit.md"),
 		filepath.Join(".claude", "agents", "disha.md"),
-		filepath.Join(".claude", "commands", "varena.md"),
+		filepath.Join(".claude", "commands", "kora.md"),
 		filepath.Join(".claude", "commands", "retro.md"),
 		filepath.Join(".claude", "commands", "ponytail-audit.md"),
 	} {
@@ -162,13 +162,13 @@ func TestInitAndHydrateSyncVaultClaudeToolsAndSouls(t *testing.T) {
 		}
 	}
 
-	// 3. tools.registry.json contains Varena Question MCP and synced structure.
-	regRaw, err := os.ReadFile(filepath.Join(proj, ".varena", "tools.registry.json"))
+	// 3. tools.registry.json contains Kora Question MCP and synced structure.
+	regRaw, err := os.ReadFile(filepath.Join(proj, ".kora", "tools.registry.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(regRaw), "Varena Question MCP") {
-		t.Errorf("expected Varena Question MCP in tools.registry.json")
+	if !strings.Contains(string(regRaw), "Kora Question MCP") {
+		t.Errorf("expected Kora Question MCP in tools.registry.json")
 	}
 
 	// 4. Global + local SOUL.md created and injected into persona & .claude/agents.
@@ -186,8 +186,8 @@ func TestInitAndHydrateSyncVaultClaudeToolsAndSouls(t *testing.T) {
 		t.Errorf("expected Soul & Scar Memory injected into .claude/agents/rit.md, got:\n%s", string(ritClaude))
 	}
 
-	// 5. Delete .varena/, .agents/, and .claude/, then Hydrate() should restore all of them.
-	if err := os.RemoveAll(filepath.Join(proj, ".varena")); err != nil {
+	// 5. Delete .kora/, .agents/, and .claude/, then Hydrate() should restore all of them.
+	if err := os.RemoveAll(filepath.Join(proj, ".kora")); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.RemoveAll(filepath.Join(proj, ".agents")); err != nil {
@@ -201,9 +201,9 @@ func TestInitAndHydrateSyncVaultClaudeToolsAndSouls(t *testing.T) {
 		t.Fatalf("Hydrate failed: %v", err)
 	}
 	for _, rel := range []string{
-		filepath.Join(".varena", "routing.json"),
-		filepath.Join(".varena", "tools.registry.json"),
-		filepath.Join(".varena", "souls", "rit.md"),
+		filepath.Join(".kora", "routing.json"),
+		filepath.Join(".kora", "tools.registry.json"),
+		filepath.Join(".kora", "souls", "rit.md"),
 		filepath.Join(".agents", "skills", "explain-before-acting", "SKILL.md"),
 		filepath.Join(".claude", "agents", "rit.md"),
 		filepath.Join(".claude", "commands", "retro.md"),
@@ -251,7 +251,7 @@ func TestEmitValidatesKindsAndWritesFromTo(t *testing.T) {
 	proj := t.TempDir()
 	chdirTemp(t, proj)
 
-	if err := os.MkdirAll(filepath.Join(proj, ".varena"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(proj, ".kora"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -269,7 +269,7 @@ func TestEmitValidatesKindsAndWritesFromTo(t *testing.T) {
 		t.Fatalf("expected Emit with invalid kind to return an error")
 	}
 
-	raw, err := os.ReadFile(filepath.Join(proj, ".varena", "events.jsonl"))
+	raw, err := os.ReadFile(filepath.Join(proj, ".kora", "events.jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -317,7 +317,7 @@ func TestPhaseAtomicSyncAndGateEnforcement(t *testing.T) {
 	}
 
 	// Add custom notes to Active_Context.md to verify preservation.
-	ctxPath := filepath.Join(proj, ".varena", "vdocs", "Active_Context.md")
+	ctxPath := filepath.Join(proj, ".kora", "vdocs", "Active_Context.md")
 	origCtx, _ := os.ReadFile(ctxPath)
 	if err := os.WriteFile(ctxPath, append(origCtx, []byte("\n## Custom Notes\n- Keep zero seed data.\n")...), 0o644); err != nil {
 		t.Fatal(err)
@@ -328,7 +328,7 @@ func TestPhaseAtomicSyncAndGateEnforcement(t *testing.T) {
 		t.Fatalf("Phase 2 --force failed: %v", err)
 	}
 
-	stRaw, err := os.ReadFile(filepath.Join(proj, ".varena", "PROJECT_STATE.json"))
+	stRaw, err := os.ReadFile(filepath.Join(proj, ".kora", "PROJECT_STATE.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,7 +340,7 @@ func TestPhaseAtomicSyncAndGateEnforcement(t *testing.T) {
 		t.Errorf("expected phase=2 mode=tinkering, got phase=%d mode=%q", st.CurrentPhase, st.ActiveMode)
 	}
 
-	phasesMD, err := os.ReadFile(filepath.Join(proj, ".varena", "vdocs", "PHASES.md"))
+	phasesMD, err := os.ReadFile(filepath.Join(proj, ".kora", "vdocs", "PHASES.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -395,7 +395,7 @@ func TestRetroExplicitAndAutoUpdatesLessonsSoulsAndReputation(t *testing.T) {
 		t.Fatalf("Retro explicit failed: %v", err)
 	}
 
-	lessonsRaw, err := os.ReadFile(filepath.Join(proj, ".varena", "vdocs", "LESSONS.md"))
+	lessonsRaw, err := os.ReadFile(filepath.Join(proj, ".kora", "vdocs", "LESSONS.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -449,7 +449,7 @@ func TestRetroExplicitAndAutoUpdatesLessonsSoulsAndReputation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(ayushClaude), "[ESCALATED: VARENA_HEAVY_MODEL + Mandatory Verify Loop]") {
+	if !strings.Contains(string(ayushClaude), "[ESCALATED: KORA_HEAVY_MODEL + Mandatory Verify Loop]") {
 		t.Errorf("expected escalation banner in .claude/agents/ayush.md, got:\n%s", string(ayushClaude))
 	}
 
@@ -472,6 +472,14 @@ func TestRetroExplicitAndAutoUpdatesLessonsSoulsAndReputation(t *testing.T) {
 func TestToolsDoctorOutputFormat(t *testing.T) {
 	isolateHome(t)
 	proj := t.TempDir()
+	t.Cleanup(func() {
+		_ = filepath.WalkDir(proj, func(p string, d os.DirEntry, err error) error {
+			if err == nil {
+				_ = os.Chmod(p, 0o777)
+			}
+			return nil
+		})
+	})
 	chdirTemp(t, proj)
 
 	if err := Init([]string{"--mode", "mvp"}, fullCoreMockFS()); err != nil {
@@ -494,6 +502,39 @@ func TestToolsDoctorOutputFormat(t *testing.T) {
 		}
 		if strings.Contains(line, "FALLBACK") && !strings.Contains(line, "fallback:") {
 			t.Errorf("expected FALLBACK line to contain 'fallback:': %q", line)
+		}
+	}
+}
+
+func TestInitSkipsUtilitySkillsPresentGlobally(t *testing.T) {
+	home := isolateHome(t)
+	// Pre-install caveman and ponytail-review globally in ~/.agents/skills/
+	for _, util := range []string{"caveman", "ponytail-review"} {
+		dir := filepath.Join(home, ".agents", "skills", util)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("# "+util+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	proj := t.TempDir()
+	chdirTemp(t, proj)
+
+	if err := Init([]string{"--mode", "mvp"}, fullCoreMockFS()); err != nil {
+		t.Fatalf("Init failed: %v", err)
+	}
+
+	for _, util := range []string{"caveman", "ponytail-review"} {
+		if _, err := os.Stat(filepath.Join(proj, ".agents", "skills", util)); !os.IsNotExist(err) {
+			t.Errorf("expected %s NOT duplicated locally when present globally", util)
+		}
+	}
+	// Persona & studio skills must still be linked locally.
+	for _, mustHave := range []string{"ceo-rit", "kora"} {
+		if _, err := os.Stat(filepath.Join(proj, ".agents", "skills", mustHave, "SKILL.md")); err != nil {
+			t.Errorf("expected %s linked locally: %v", mustHave, err)
 		}
 	}
 }

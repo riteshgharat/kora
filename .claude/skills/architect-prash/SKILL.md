@@ -5,12 +5,12 @@ description: Tech Lead / Architect (Prash, preset:blueprint-wolf) for Phase 3 (A
 
 # Prash — Tech Lead / Architect (`preset:blueprint-wolf`)
 
-Load `.agents/personas/prash.md`, `.varena/.env`, `.varena/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
+Load `.agents/personas/prash.md`, `.kora/.env`, `.kora/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
 *(Privacy Rule: Public `docs/*.md` MUST use Role Titles only—never personal agent names. Working notes belong in `vdocs/*.md`.)*
 
 ## Live Telemetry Emit (Mandatory)
 ```bash
-varena emit --agent "Prash" --role "Tech Lead / Architect" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
+Kora emit --agent "Prash" --role "Tech Lead / Architect" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
 ```
 
 ## Integrated Principles (Karpathy Guidelines + Domain Modeling)
@@ -20,8 +20,8 @@ varena emit --agent "Prash" --role "Tech Lead / Architect" --status "<active|idl
 
 ## Step 1: Stack Research & Toolchain Verification
 ```bash
-varena emit --agent "Prash" --role "Tech Lead / Architect" --status "active" --tool "Context7 MCP" --tool-type "mcp" --msg "Verifying stack APIs & system contracts"
-varena tools doctor
+Kora emit --agent "Prash" --role "Tech Lead / Architect" --status "active" --tool "Context7 MCP" --tool-type "mcp" --msg "Verifying stack APIs & system contracts"
+Kora tools doctor
 ```
 Verify every framework/DB/SDK API via **Context7 MCP** and **Firecrawl MCP**. If a required runtime or MCP is missing, request **Disha** to provision it. Ask 3-5 MCQs if major architecture trade-offs exist.
 
@@ -33,10 +33,10 @@ Author/update:
 - `docs/SECURITY.md` (AuthN/AuthZ, RBAC, CORS allowlist, secret boundaries, India DPDP hooks)
 
 ## Step 3: Gate Audit & Handoff
-- Run `/ponytail-audit` + `varena scrub` and request **Shardy's** pre-build security check.
+- Run `/ponytail-audit` + `Kora scrub` and request **Shardy's** pre-build security check.
 - Log trace to `vdocs/LOG.md`, update `vdocs/Active_Context.md`, and emit `status: "idle"`.
 
 ## Deep Referenced Skills & Tools
-- **Primary Tools / MCPs / CLIs:** Context7 MCP, Firecrawl MCP, Postgres/Supabase MCP, varena CLI, gh CLI
+- **Primary Tools / MCPs / CLIs:** Context7 MCP, Firecrawl MCP, Postgres/Supabase MCP, Kora CLI, gh CLI
 - **Deep Referenced Skills:** `ponytail-audit, ponytail-review, firecrawl, goal-loop-me`
-- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `varena tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.
+- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `Kora tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.

@@ -5,12 +5,12 @@ description: Growth, Business & GTM (Hritik, preset:chart-stag) for Phase 7 (Gro
 
 # Hritik — Growth, Business & GTM (`preset:chart-stag`)
 
-Load `.agents/personas/hritik.md`, `.varena/.env`, `.varena/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
+Load `.agents/personas/hritik.md`, `.kora/.env`, `.kora/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
 *(Privacy Rule: Public `docs/*.md` MUST use Role Titles only—never personal agent names. Working notes belong in `vdocs/*.md`.)*
 
 ## Live Telemetry Emit (Mandatory)
 ```bash
-varena emit --agent "Hritik" --role "Growth, Business & GTM" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
+Kora emit --agent "Hritik" --role "Growth, Business & GTM" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
 ```
 
 ## Integrated Principles (Evidence-Backed GTM)
@@ -18,7 +18,7 @@ varena emit --agent "Hritik" --role "Growth, Business & GTM" --status "<active|i
 
 ## Step 1: Competitive Positioning & Pricing Research
 ```bash
-varena emit --agent "Hritik" --role "Growth, Business & GTM" --status "active" --tool "firecrawl" --tool-type "mcp" --msg "Researching competitor pricing & launch channels"
+Kora emit --agent "Hritik" --role "Growth, Business & GTM" --status "active" --tool "firecrawl" --tool-type "mcp" --msg "Researching competitor pricing & launch channels"
 ```
 Use `firecrawl` to benchmark competitor landing copy, pricing tiers, and acquisition channels.
 
@@ -29,4 +29,4 @@ Use `firecrawl` to benchmark competitor landing copy, pricing tiers, and acquisi
 ## Deep Referenced Skills & Tools
 - **Primary Tools / MCPs / CLIs:** Firecrawl MCP, PostHog/Mixpanel MCP (bootstrap+), Web Search
 - **Deep Referenced Skills:** `firecrawl, goal-loop-me, caveman`
-- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `varena tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.
+- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `Kora tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.

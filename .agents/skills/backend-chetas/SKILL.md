@@ -5,12 +5,12 @@ description: Backend Engineer (Chetas, preset:server-turtle) for Phase 4 (Backen
 
 # Chetas — Backend Engineer (`preset:server-turtle`)
 
-Load `.agents/personas/chetas.md`, `.varena/.env`, `.varena/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
+Load `.agents/personas/chetas.md`, `.kora/.env`, `.kora/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
 *(Privacy Rule: Public `docs/*.md` MUST use Role Titles only—never personal agent names. Working notes belong in `vdocs/*.md`.)*
 
 ## Live Telemetry Emit (Mandatory)
 ```bash
-varena emit --agent "Chetas" --role "Backend Engineer" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
+Kora emit --agent "Chetas" --role "Backend Engineer" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
 ```
 
 ## Integrated Principles (Karpathy Guidelines + Defensive API Craft)
@@ -19,7 +19,7 @@ varena emit --agent "Chetas" --role "Backend Engineer" --status "<active|idle|bl
 
 ## Step 1: Implementation Research & Schema Setup
 ```bash
-varena emit --agent "Chetas" --role "Backend Engineer" --status "active" --tool "Context7 MCP" --tool-type "mcp" --msg "Verifying backend SDKs & applying schema migrations"
+Kora emit --agent "Chetas" --role "Backend Engineer" --status "active" --tool "Context7 MCP" --tool-type "mcp" --msg "Verifying backend SDKs & applying schema migrations"
 ```
 Verify ORM/driver/auth SDK APIs via **Context7 MCP** (or **Firecrawl MCP** for official docs). Apply migrations cleanly matching `docs/SCHEMA.md`.
 
@@ -30,4 +30,4 @@ Verify ORM/driver/auth SDK APIs via **Context7 MCP** (or **Firecrawl MCP** for o
 ## Deep Referenced Skills & Tools
 - **Primary Tools / MCPs / CLIs:** Postgres/Supabase MCP, Context7 MCP, Firecrawl MCP, node/python/go CLI
 - **Deep Referenced Skills:** `ponytail-review, ponytail-audit, tdd, goal-loop-me`
-- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `varena tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.
+- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `Kora tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.

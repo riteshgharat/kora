@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"varena/internal/models"
-	"varena/internal/soul"
+	"kora/internal/models"
+	"kora/internal/soul"
 )
 
 func setupRetroWorkspace(t *testing.T) (cwd, home string) {
@@ -18,8 +18,8 @@ func setupRetroWorkspace(t *testing.T) (cwd, home string) {
 	home = t.TempDir()
 
 	for _, d := range []string{
-		".varena",
-		filepath.Join(".varena", "vdocs"),
+		".kora",
+		filepath.Join(".kora", "vdocs"),
 		filepath.Join(".agents", "personas"),
 		filepath.Join(".claude", "agents"),
 	} {
@@ -30,7 +30,7 @@ func setupRetroWorkspace(t *testing.T) (cwd, home string) {
 
 	agents := models.DefaultAgents()
 	b, _ := json.MarshalIndent(agents, "", "  ")
-	if err := os.WriteFile(filepath.Join(cwd, ".varena", "agents.config.json"), b, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".kora", "agents.config.json"), b, 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -57,7 +57,7 @@ func writeEventsFile(t *testing.T, cwd string, events []models.Event) {
 		b.Write(line)
 		b.WriteByte('\n')
 	}
-	if err := os.WriteFile(filepath.Join(cwd, ".varena", "events.jsonl"), []byte(b.String()), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".kora", "events.jsonl"), []byte(b.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -73,10 +73,10 @@ func TestRunRetroAutoNoOpOnEmptyOrRoutineEvents(t *testing.T) {
 	if !res.NoOp {
 		t.Fatalf("expected NoOp=true on empty workspace")
 	}
-	if _, err := os.Stat(filepath.Join(cwd, ".varena", "vdocs", "LESSONS.md")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(cwd, ".kora", "vdocs", "LESSONS.md")); !os.IsNotExist(err) {
 		t.Fatalf("expected LESSONS.md not created on auto no-op")
 	}
-	if _, err := os.Stat(filepath.Join(home, ".varena", "reputation.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(home, ".kora", "reputation.json")); !os.IsNotExist(err) {
 		t.Fatalf("expected reputation.json not created on auto no-op")
 	}
 
@@ -114,7 +114,7 @@ func TestRunRetroStructuredLessonsAndScarPromotion(t *testing.T) {
 		t.Fatalf("unexpected retro result: %+v", res)
 	}
 
-	lessonsRaw, err := os.ReadFile(filepath.Join(cwd, ".varena", "vdocs", "LESSONS.md"))
+	lessonsRaw, err := os.ReadFile(filepath.Join(cwd, ".kora", "vdocs", "LESSONS.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestRunRetroDeterministicReputationEscalationAndRecovery(t *testing.T) {
 	}
 
 	// Verify workspace agents.config.json and persona reflect escalation.
-	cfgRaw, _ := os.ReadFile(filepath.Join(cwd, ".varena", "agents.config.json"))
+	cfgRaw, _ := os.ReadFile(filepath.Join(cwd, ".kora", "agents.config.json"))
 	var cfgAgents []models.AgentConfig
 	_ = json.Unmarshal(cfgRaw, &cfgAgents)
 	ayushCfg, _ := models.FindAgentByID(cfgAgents, "ayush")
@@ -191,7 +191,7 @@ func TestRunRetroDeterministicReputationEscalationAndRecovery(t *testing.T) {
 		t.Fatalf("expected ayush config escalated, got: %+v", ayushCfg.Profile)
 	}
 	personaRaw, _ := os.ReadFile(filepath.Join(cwd, ".agents", "personas", "ayush.md"))
-	if !strings.Contains(string(personaRaw), "[ESCALATED: VARENA_HEAVY_MODEL + Mandatory Verify Loop]") {
+	if !strings.Contains(string(personaRaw), "[ESCALATED: KORA_HEAVY_MODEL + Mandatory Verify Loop]") {
 		t.Fatalf("expected escalation banner in ayush persona:\n%s", string(personaRaw))
 	}
 
@@ -218,7 +218,7 @@ func TestRunRetroDeterministicReputationEscalationAndRecovery(t *testing.T) {
 		t.Fatalf("expected ayush recovery at score 100, got: %+v", ayushRep)
 	}
 
-	cfgRaw, _ = os.ReadFile(filepath.Join(cwd, ".varena", "agents.config.json"))
+	cfgRaw, _ = os.ReadFile(filepath.Join(cwd, ".kora", "agents.config.json"))
 	_ = json.Unmarshal(cfgRaw, &cfgAgents)
 	ayushCfg, _ = models.FindAgentByID(cfgAgents, "ayush")
 	if ayushCfg.Profile["model_tier"] != "standard" || ayushCfg.Profile["mandatory_verify_loop"] != "false" {

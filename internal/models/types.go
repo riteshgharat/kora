@@ -9,7 +9,7 @@ type ToolSpec struct {
 	PaidInFree bool   `json:"paid_in_free,omitempty"`
 }
 
-// AgentConfig defines one specialist agent inside .varena/agents.config.json.
+// AgentConfig defines one specialist agent inside .kora/agents.config.json.
 type AgentConfig struct {
 	ID           string     `json:"id"`
 	Name         string     `json:"name"`
@@ -18,6 +18,8 @@ type AgentConfig struct {
 	Avatar       string     `json:"avatar"` // preset:<name> | seed:<str> | custom:<filename>
 	Region       string     `json:"region"` // war_room | maker_lab | qa_track | mission_control | lounge
 	Phase        string     `json:"phase"`
+	Topology     string     `json:"topology,omitempty"`   // orchestrator | control_plane | parallel_read_only | single_writer_worktree | clean_context_verifier
+	ReportsTo    string     `json:"reports_to,omitempty"` // parent agent ID
 	Core         bool       `json:"core"`
 	Hired        bool       `json:"hired"`
 	BlackBoxOnly bool       `json:"black_box_only,omitempty"`
@@ -35,7 +37,7 @@ type AgentConfig struct {
 	Y            float64        `json:"y,omitempty"`
 }
 
-// ProjectState is persisted in .varena/PROJECT_STATE.json.
+// ProjectState is persisted in .kora/PROJECT_STATE.json.
 type ProjectState struct {
 	Studio        string            `json:"studio"`
 	ProjectName   string            `json:"project_name"`
@@ -73,7 +75,7 @@ func IsValidEventKind(kind string) bool {
 	return false
 }
 
-// Event is one NDJSON line in .varena/events.jsonl and broadcast over WebSocket.
+// Event is one NDJSON line in .kora/events.jsonl and broadcast over WebSocket.
 type Event struct {
 	ID       string    `json:"id,omitempty"`
 	TS       time.Time `json:"ts"`
@@ -97,7 +99,7 @@ type ChainTier struct {
 	Reports []string `json:"reports,omitempty"`
 }
 
-// RoutingConfig is persisted in .varena/routing.json.
+// RoutingConfig is persisted in .kora/routing.json.
 type RoutingConfig struct {
 	SchemaVersion  string               `json:"schema_version"`
 	ModeOrder      []string             `json:"mode_order"`
@@ -115,7 +117,7 @@ type QuestionOption struct {
 	Recommended bool   `json:"recommended,omitempty"`
 }
 
-// QuestionRequest represents an interactive MCQ / decision prompt stored in .varena/questions.jsonl.
+// QuestionRequest represents an interactive MCQ / decision prompt stored in .kora/questions.jsonl.
 type QuestionRequest struct {
 	ID          string           `json:"id"`
 	TS          time.Time        `json:"ts"`
@@ -138,7 +140,7 @@ type QuestionAnswer struct {
 	AnsweredAt  time.Time `json:"answered_at"`
 }
 
-// ToolRegistryEntry defines one declarative tool/MCP/CLI in .varena/tools.registry.json.
+// ToolRegistryEntry defines one declarative tool/MCP/CLI in .kora/tools.registry.json.
 type ToolRegistryEntry struct {
 	Name     string   `json:"name"`
 	Type     string   `json:"type"`     // mcp | plugin | cli | skill
@@ -149,7 +151,7 @@ type ToolRegistryEntry struct {
 	Enabled  bool     `json:"enabled"`
 }
 
-// ToolsRegistry is persisted in .varena/tools.registry.json.
+// ToolsRegistry is persisted in .kora/tools.registry.json.
 type ToolsRegistry struct {
 	SchemaVersion string              `json:"schema_version"`
 	Tools         []ToolRegistryEntry `json:"tools"`
@@ -165,7 +167,7 @@ type AuditSummary struct {
 	Verdict  string `json:"verdict"`
 }
 
-// ProjectEntry is stored in ~/.varena/projects.json (lazy multi-project registry).
+// ProjectEntry is stored in ~/.kora/projects.json (lazy multi-project registry).
 type ProjectEntry struct {
 	Name string `json:"name"`
 	Path string `json:"path"`
@@ -177,14 +179,14 @@ type ProjectRegistry struct {
 	Projects   []ProjectEntry `json:"projects"`
 }
 
-// Manifest is committed to Git as varena.manifest.json for `varena hydrate`.
+// Manifest is committed to Git as kora.manifest.json for `kora hydrate`.
 type Manifest struct {
 	SchemaVersion string   `json:"schema_version"`
 	Studio        string   `json:"studio"`
 	DefaultMode   string   `json:"default_mode"`
 	PublicDocs    []string `json:"public_docs"`
 	PrivateVDocs  []string `json:"private_vdocs"`
-	VarenaDirs    []string `json:"varena_dirs"`
+	KoraDirs    []string `json:"KORA_dirs"`
 }
 
 // TaskItem represents one Kanban card synced with vdocs/TASKS.md.
@@ -196,7 +198,7 @@ type TaskItem struct {
 	Done   bool   `json:"done"`
 }
 
-// RecordingItem represents a screenshot or .webm clip in .varena/recordings/.
+// RecordingItem represents a screenshot or .webm clip in .kora/recordings/.
 type RecordingItem struct {
 	Name        string    `json:"name"`
 	URL         string    `json:"url"`
@@ -223,7 +225,7 @@ func ModeBudgetCap(mode string) string {
 	}
 }
 
-// DefaultRoutingConfig returns the default .varena/routing.json structure.
+// DefaultRoutingConfig returns the default .kora/routing.json structure.
 func DefaultRoutingConfig() RoutingConfig {
 	return RoutingConfig{
 		SchemaVersion: "3.0",
@@ -329,14 +331,14 @@ func DefaultRoutingConfig() RoutingConfig {
 	}
 }
 
-// DefaultAgents returns all 20 Varena studio specialists (7 Core + Disha hired by default; 12 in vault).
+// DefaultAgents returns all 20 Kora studio specialists (7 Core + Disha hired by default; 12 in vault).
 func DefaultAgents() []AgentConfig {
 	allModes := []string{"hackathon", "mvp", "bootstrap", "prod"}
 	return []AgentConfig{
-		// --- 7 Core + Disha (Default Hired on `varena init`) ---
+		// --- 7 Core + Disha (Default Hired on `kora init`) ---
 		{
 			ID: "rit", Name: "Rit", Role: "CEO & Orchestrator", SkillFolder: "ceo-rit", Avatar: "preset:crown-fox",
-			Region: "war_room", Phase: "All", Core: true, Hired: true, Status: "active", LastTool: "cavecrew", LastToolType: "skill",
+			Region: "war_room", Phase: "All", Topology: "orchestrator", Core: true, Hired: true, Status: "active", LastTool: "cavecrew", LastToolType: "skill",
 			LastMsg: "Ready. Only Rit spawns/sleeps agents, advances modes, and chairs 3-round tie-breaks.",
 			SystemPrompt: "CEO & Orchestrator. Only agent allowed to spawn/sleep agents, advance modes, and chair 3-round tie-breaks.",
 			Tools: []ToolSpec{
@@ -348,7 +350,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "raj", Name: "Raj", Role: "CFO & FinOps Manager", SkillFolder: "cfo-raj", Avatar: "preset:abacus-owl",
-			Region: "war_room", Phase: "All", Core: true, Hired: true, Status: "idle",
+			Region: "war_room", Phase: "All", Topology: "clean_context_verifier", ReportsTo: "rit", Core: true, Hired: true, Status: "idle",
 			SystemPrompt: "CFO & FinOps Manager. Independent Budget Veto (vdocs/BUDGET.md, enforces $0 Hackathon & unit-economics caps).",
 			Tools: []ToolSpec{
 				{Name: "Web Search MCP", Type: "mcp", PaidInFree: true},
@@ -359,7 +361,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "harsh", Name: "Harsh", Role: "Deep Research & Strategy", SkillFolder: "research-harsh", Avatar: "preset:radar-hawk",
-			Region: "war_room", Phase: "All", Core: true, Hired: true, Status: "idle",
+			Region: "war_room", Phase: "All", Topology: "parallel_read_only", ReportsTo: "rit", Core: true, Hired: true, Status: "idle",
 			SystemPrompt: "Deep Research & Strategy across ALL modes & stages (incl. Hackathon). Competitor teardowns, fact-checking, benchmarks & reliability research assisting all agents (vdocs/REFERENCES.md).",
 			Tools: []ToolSpec{
 				{Name: "Firecrawl MCP", Type: "mcp", PaidInFree: true},
@@ -370,7 +372,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "susu", Name: "Susu", Role: "Product Manager", SkillFolder: "pm-susu", Avatar: "preset:compass-bear",
-			Region: "war_room", Phase: "Roundtable", Core: true, Hired: true, Status: "active", LastTool: "goal-loop-me", LastToolType: "skill",
+			Region: "war_room", Phase: "Roundtable", Topology: "parallel_read_only", ReportsTo: "rit", Core: true, Hired: true, Status: "active", LastTool: "goal-loop-me", LastToolType: "skill",
 			LastMsg: "Standing by to lock docs/PRD.md, docs/SPEC.md, MoSCoW scope, and non-goals.",
 			SystemPrompt: "Product Manager. Locks docs/PRD.md, docs/SPEC.md, MoSCoW scope, and explicit non-goals.",
 			Tools: []ToolSpec{
@@ -382,8 +384,8 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "isha", Name: "Isha", Role: "Product Designer (UI/UX)", SkillFolder: "designer-isha", Avatar: "preset:palette-cat",
-			Region: "war_room", Phase: "Tinkering", Core: true, Hired: true, Status: "idle",
-			SystemPrompt: "Product Designer (UI/UX). UI/UX research, .varena/.env inspirations, 3-concept divergence, Google Stitch MCP prototyping, docs/DESIGN.md, WCAG AA/AAA.",
+			Region: "war_room", Phase: "Tinkering", Topology: "single_writer_worktree", ReportsTo: "rit", Core: true, Hired: true, Status: "idle",
+			SystemPrompt: "Product Designer (UI/UX). UI/UX research, .kora/.env inspirations, 3-concept divergence, Google Stitch MCP prototyping, docs/DESIGN.md, WCAG AA/AAA.",
 			Tools: []ToolSpec{
 				{Name: "Stitch MCP", Type: "mcp"},
 				{Name: "Firecrawl MCP", Type: "mcp", PaidInFree: true},
@@ -394,7 +396,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "prash", Name: "Prash", Role: "Tech Lead / Architect", SkillFolder: "architect-prash", Avatar: "preset:blueprint-wolf",
-			Region: "war_room", Phase: "Tinkering", Core: true, Hired: true, Status: "idle",
+			Region: "war_room", Phase: "Tinkering", Topology: "single_writer_worktree", ReportsTo: "rit", Core: true, Hired: true, Status: "idle",
 			SystemPrompt: "Tech Lead / Architect. Boring defaults, docs/ARCHITECTURE.md, docs/SCHEMA.md, docs/API.md, karpathy-guidelines.",
 			Tools: []ToolSpec{
 				{Name: "Context7 MCP", Type: "mcp"},
@@ -406,7 +408,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "shardy", Name: "Shardy", Role: "QA Lead & Security Auditor", SkillFolder: "qa-security-shardy", Avatar: "preset:shield-bulldog",
-			Region: "qa_track", Phase: "Evaluation", Core: true, Hired: true, Status: "idle",
+			Region: "qa_track", Phase: "Evaluation", Topology: "clean_context_verifier", ReportsTo: "rit", Core: true, Hired: true, Status: "idle",
 			SystemPrompt: "QA Lead & Security Auditor. Independent Merge & Release Veto. Manages Vicky & Sarth. Writes docs/SECURITY.md red lines in Mode 1 and runs the 85-check audit in Mode 3.",
 			Tools: []ToolSpec{
 				{Name: "Playwright MCP", Type: "mcp"},
@@ -417,10 +419,10 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "disha", Name: "Disha", Role: "HR & Talent Provisioner", SkillFolder: "hr-disha", Avatar: "preset:key-deer",
-			Region: "lounge", Phase: "HR", Core: true, Hired: true, Status: "idle",
-			SystemPrompt: "HR & Talent Provisioner. Activates right after Mode 1 (roundtable) to hire required specialists and link their exact skills/MCPs from ~/.varena/vault/.",
+			Region: "lounge", Phase: "HR", Topology: "control_plane", ReportsTo: "rit", Core: true, Hired: true, Status: "idle",
+			SystemPrompt: "HR & Talent Provisioner. Activates right after Mode 1 (roundtable) to hire required specialists and link their exact skills/MCPs from ~/.kora/vault/.",
 			Tools: []ToolSpec{
-				{Name: "varena HR CLI", Type: "cli"},
+				{Name: "kora HR CLI", Type: "cli"},
 			},
 			Skills: []string{"find-skills", "caveman", "cavecrew"},
 			AllowedModes: allModes, Collaborates: []string{"Rit", "Prash"}, X: 40, Y: 490,
@@ -429,7 +431,7 @@ func DefaultAgents() []AgentConfig {
 		// --- 12 On-Demand Specialists (Vault until hired by Disha) ---
 		{
 			ID: "hritik", Name: "Hritik", Role: "Growth, Business & GTM", SkillFolder: "growth-gtm-hritik", Avatar: "preset:chart-stag",
-			Region: "mission_control", Phase: "Launch", Core: false, Hired: false, Status: "idle",
+			Region: "mission_control", Phase: "Launch", Topology: "parallel_read_only", ReportsTo: "rit", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "Growth, Business & GTM. Conditional Mode 1 seat for business/revenue/SaaS/competition problems; otherwise hired in Mode 4 (vdocs/GTM.md, pricing, PostHog, SEO).",
 			Tools: []ToolSpec{
 				{Name: "Firecrawl MCP", Type: "mcp", PaidInFree: true},
@@ -441,7 +443,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "deven", Name: "Deven", Role: "Social Media & Trend Strategist", SkillFolder: "social-deven", Avatar: "preset:megaphone-jay",
-			Region: "mission_control", Phase: "Launch", Core: false, Hired: false, Status: "idle",
+			Region: "mission_control", Phase: "Launch", Topology: "parallel_read_only", ReportsTo: "hritik", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "Social Media & Trend Strategist. Viral hooks, build-in-public threads, launch calendar (vdocs/GTM.md).",
 			Tools: []ToolSpec{
 				{Name: "Firecrawl MCP", Type: "mcp", PaidInFree: true},
@@ -452,7 +454,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "sumedh", Name: "Sumedh", Role: "Media, Assets & Document Specialist", SkillFolder: "media-sumedh", Avatar: "preset:prism-peacock",
-			Region: "mission_control", Phase: "Launch", Core: false, Hired: false, Status: "idle",
+			Region: "mission_control", Phase: "Launch", Topology: "single_writer_worktree", ReportsTo: "isha", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "Media, Assets & Document Specialist. Works alongside Deven and Susu to generate PDFs, Docs, PPT slides, promotional videos, UI animations, banners, and social media creatives.",
 			Tools: []ToolSpec{
 				{Name: "FFmpeg CLI", Type: "cli"},
@@ -462,7 +464,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "tejas", Name: "Tejas", Role: "AI & ML Integration Expert", SkillFolder: "aiml-tejas", Avatar: "preset:neural-panther",
-			Region: "maker_lab", Phase: "Tinkering", Core: false, Hired: false, Status: "idle",
+			Region: "maker_lab", Phase: "Tinkering", Topology: "single_writer_worktree", ReportsTo: "prash", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "AI & ML Integration Expert. Multi-agent apps, RAG pipelines, ML/DL models (regression -> Transformers), docs/AI_EVALS.md.",
 			Tools: []ToolSpec{
 				{Name: "Hugging Face CLI/MCP", Type: "cli"},
@@ -476,7 +478,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "vish", Name: "Vish", Role: "Blockchain & Web3 Expert", SkillFolder: "web3-vish", Avatar: "preset:chain-viper",
-			Region: "maker_lab", Phase: "Tinkering", Core: false, Hired: false, Status: "idle",
+			Region: "maker_lab", Phase: "Tinkering", Topology: "single_writer_worktree", ReportsTo: "prash", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "Blockchain & Web3 Expert. Smart contracts, wallet auth, docs/CONTRACT_ABI.json, Foundry/Hardhat/Slither/Anvil.",
 			Tools: []ToolSpec{
 				{Name: "Foundry / Hardhat CLI", Type: "cli"},
@@ -487,7 +489,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "chetas", Name: "Chetas", Role: "Backend Engineer", SkillFolder: "backend-chetas", Avatar: "preset:server-turtle",
-			Region: "maker_lab", Phase: "Tinkering", Core: false, Hired: false, Status: "idle",
+			Region: "maker_lab", Phase: "Tinkering", Topology: "single_writer_worktree", ReportsTo: "prash", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "Backend Engineer. Clean/Hexagonal APIs, AuthN/AuthZ, DB migrations, unit/integration tests.",
 			Tools: []ToolSpec{
 				{Name: "Postgres / Supabase MCP", Type: "mcp", PaidInFree: true},
@@ -498,7 +500,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "ayush", Name: "Ayush", Role: "Web Frontend Engineer", SkillFolder: "frontend-ayush", Avatar: "preset:pixel-rabbit",
-			Region: "maker_lab", Phase: "Tinkering", Core: false, Hired: false, Status: "idle",
+			Region: "maker_lab", Phase: "Tinkering", Topology: "single_writer_worktree", ReportsTo: "prash", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "Web Frontend Engineer. Implementation research (ui-system-router + Context7) & pixel-faithful custom UI from Stitch screens.",
 			Tools: []ToolSpec{
 				{Name: "Stitch MCP", Type: "mcp"},
@@ -512,7 +514,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "mohit", Name: "Mohit", Role: "Cross-Platform App Engineer", SkillFolder: "mobile-mohit", Avatar: "preset:flutter-swift",
-			Region: "maker_lab", Phase: "Tinkering", Core: false, Hired: false, Status: "idle",
+			Region: "maker_lab", Phase: "Tinkering", Topology: "single_writer_worktree", ReportsTo: "prash", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "Cross-Platform App Engineer. Flutter / React Native iOS & Android from Stitch screens & ThemeExtension/Unistyles.",
 			Tools: []ToolSpec{
 				{Name: "Stitch MCP", Type: "mcp"},
@@ -524,7 +526,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "gurya", Name: "Gurya", Role: "Native & Desktop Engineer", SkillFolder: "native-gurya", Avatar: "preset:anvil-badger",
-			Region: "maker_lab", Phase: "Tinkering", Core: false, Hired: false, Status: "idle",
+			Region: "maker_lab", Phase: "Tinkering", Topology: "single_writer_worktree", ReportsTo: "prash", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "Native & Desktop Engineer. SwiftUI, Jetpack Compose, Tauri, Electron from Stitch screens.",
 			Tools: []ToolSpec{
 				{Name: "Stitch MCP", Type: "mcp"},
@@ -537,8 +539,8 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "vicky", Name: "Vicky", Role: "Alpha QA & Test Architect", SkillFolder: "alpha-qa-vicky", Avatar: "preset:optics-lynx",
-			Region: "qa_track", Phase: "Evaluation", Core: false, Hired: false, Status: "idle",
-			SystemPrompt: "Alpha QA & Test Architect. Full Alpha Optics (YAML/CSV) suites (XPath -> Text -> OCR -> Image -> AI Recovery) + .varena/recordings/.",
+			Region: "qa_track", Phase: "Evaluation", Topology: "clean_context_verifier", ReportsTo: "shardy", Core: false, Hired: false, Status: "idle",
+			SystemPrompt: "Alpha QA & Test Architect. Full Alpha Optics (YAML/CSV) suites (XPath -> Text -> OCR -> Image -> AI Recovery) + .kora/recordings/.",
 			Tools: []ToolSpec{
 				{Name: "Optics CLI", Type: "cli"},
 			},
@@ -547,7 +549,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "sarth", Name: "Sarth", Role: "Beta & Chaos End-User", SkillFolder: "chaos-qa-sarth", Avatar: "preset:chaos-monkey",
-			Region: "qa_track", Phase: "Evaluation", Core: false, Hired: false, BlackBoxOnly: true, Status: "idle",
+			Region: "qa_track", Phase: "Evaluation", Topology: "clean_context_verifier", ReportsTo: "shardy", Core: false, Hired: false, BlackBoxOnly: true, Status: "idle",
 			SystemPrompt: "Beta & Chaos End-User. black_box_only: true (blocked from repo read tools). Runs full Beta end-user sessions and logs vdocs/EVAL_REPORT.md.",
 			Tools: []ToolSpec{
 				{Name: "Optics CLI", Type: "cli"},
@@ -558,7 +560,7 @@ func DefaultAgents() []AgentConfig {
 		},
 		{
 			ID: "prem", Name: "Prem", Role: "DevOps & SRE", SkillFolder: "devops-prem", Avatar: "preset:rocket-falcon",
-			Region: "mission_control", Phase: "Launch", Core: false, Hired: false, Status: "idle",
+			Region: "mission_control", Phase: "Launch", Topology: "single_writer_worktree", ReportsTo: "rit", Core: false, Hired: false, Status: "idle",
 			SystemPrompt: "DevOps & SRE. CI/CD, Docker/Cloud deploys, alerting, rollback drills.",
 			Tools: []ToolSpec{
 				{Name: "Docker CLI", Type: "cli"},

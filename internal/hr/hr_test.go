@@ -10,7 +10,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"varena/internal/models"
+	"kora/internal/models"
 )
 
 func mockVaultSourceFS() fstest.MapFS {
@@ -70,12 +70,12 @@ func TestLinkCoreInitAndHireFire(t *testing.T) {
 	}
 
 	proj := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(proj, ".varena"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(proj, ".kora"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	agents := models.DefaultAgents()
 	b, _ := json.MarshalIndent(agents, "", "  ")
-	if err := os.WriteFile(filepath.Join(proj, ".varena", "agents.config.json"), b, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(proj, ".kora", "agents.config.json"), b, 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -151,7 +151,7 @@ func TestLinkCoreInitAndHireFire(t *testing.T) {
 
 func TestCoreProtocolSkillsComplete(t *testing.T) {
 	required := []string{
-		"varena",
+		"kora",
 		"ponytail-audit",
 		"ponytail-review",
 		"caveman",
@@ -225,7 +225,7 @@ func TestParseAndResolveDeepReferencedSkills(t *testing.T) {
 func TestTransitiveLinkingAndRoleOnlyMode(t *testing.T) {
 	vault := t.TempDir()
 	proj := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(proj, ".varena"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(proj, ".kora"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -252,8 +252,8 @@ func TestTransitiveLinkingAndRoleOnlyMode(t *testing.T) {
 
 	// Core persona rit references transitive-core-a -> transitive-core-b
 	writeVaultPersona("rit", "# Rit — CEO & Orchestrator\nRit coordinates Susu and Disha.\nDeep Referenced Skills: `transitive-core-a`\n")
-	writeVaultSkill("ceo-rit", "# CEO\nDeep Referenced Skills: `varena`\n")
-	writeVaultSkill("varena", "# Varena\n")
+	writeVaultSkill("ceo-rit", "# CEO\nDeep Referenced Skills: `kora`\n")
+	writeVaultSkill("kora", "# Kora\n")
 	writeVaultSkill("transitive-core-a", "# Core A\nDeep Referenced Skills: `transitive-core-b`\n")
 	writeVaultSkill("transitive-core-b", "# Core B\n")
 
@@ -275,7 +275,7 @@ func TestTransitiveLinkingAndRoleOnlyMode(t *testing.T) {
 		}
 	}
 	b, _ := json.MarshalIndent(agents, "", "  ")
-	if err := os.WriteFile(filepath.Join(proj, ".varena", "agents.config.json"), b, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(proj, ".kora", "agents.config.json"), b, 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -364,17 +364,17 @@ func TestClaudeHarnessAndFireCleanup(t *testing.T) {
 		t.Fatal(err)
 	}
 	proj := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(proj, ".varena", "souls"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(proj, ".kora", "souls"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	agents := models.DefaultAgents()
 	b, _ := json.MarshalIndent(agents, "", "  ")
-	if err := os.WriteFile(filepath.Join(proj, ".varena", "agents.config.json"), b, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(proj, ".kora", "agents.config.json"), b, 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	// Pre-populate local soul scar for rit and existing .claude/agents/rit.md soul block
-	if err := os.WriteFile(filepath.Join(proj, ".varena", "souls", "rit.md"), []byte("# Soul: Rit\n\n## Promoted Scars (NEVER AGAIN)\n- NEVER AGAIN: Skip qa signoff before release.\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(proj, ".kora", "souls", "rit.md"), []byte("# Soul: Rit\n\n## Promoted Scars (NEVER AGAIN)\n- NEVER AGAIN: Skip qa signoff before release.\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(proj, ".claude", "agents"), 0o755); err != nil {
@@ -405,7 +405,7 @@ func TestClaudeHarnessAndFireCleanup(t *testing.T) {
 	}
 
 	// 2. Verify .claude/commands/*.md wrappers
-	for _, cmd := range []string{"varena", "ponytail-audit", "ponytail-review", "caveman", "roundtable-conference", "context-save", "context-restore", "retro"} {
+	for _, cmd := range []string{"kora", "ponytail-audit", "ponytail-review", "caveman", "roundtable-conference", "context-save", "context-restore", "retro"} {
 		if _, err := os.Stat(filepath.Join(proj, ".claude", "commands", cmd+".md")); err != nil {
 			t.Errorf("expected .claude/commands/%s.md: %v", cmd, err)
 		}
@@ -528,19 +528,19 @@ func TestInstallExternalSkill(t *testing.T) {
 		t.Helper()
 		proj := t.TempDir()
 		vault := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(proj, ".varena"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(proj, ".kora"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		agents := models.DefaultAgents()
 		b, _ := json.MarshalIndent(agents, "", "  ")
-		if err := os.WriteFile(filepath.Join(proj, ".varena", "agents.config.json"), b, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(proj, ".kora", "agents.config.json"), b, 0o644); err != nil {
 			t.Fatal(err)
 		}
 		return proj, vault
 	}
 
-	// 1. Confirmation prompt when !autoConfirm && !VARENA_AUTO_MODE
-	t.Setenv("VARENA_AUTO_MODE", "")
+	// 1. Confirmation prompt when !autoConfirm && !KORA_AUTO_MODE
+	t.Setenv("KORA_AUTO_MODE", "")
 	proj1, vault1 := setupProject(t)
 	runner1 := &mockSkillRunner{}
 	res1, err := InstallExternalSkill(runner1, proj1, vault1, "org/repo", "awesome-skill", false)
@@ -589,16 +589,16 @@ func TestInstallExternalSkill(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(proj2, ".claude", "skills", "awesome-skill", "SKILL.md")); err != nil {
 		t.Errorf("expected skill mirrored to .claude/skills: %v", err)
 	}
-	// Micro-Roundtable sync in .varena/vdocs/ROUNDTABLE_LOG.md
-	logBytes, err := os.ReadFile(filepath.Join(proj2, ".varena", "vdocs", "ROUNDTABLE_LOG.md"))
+	// Micro-Roundtable sync in .kora/vdocs/ROUNDTABLE_LOG.md
+	logBytes, err := os.ReadFile(filepath.Join(proj2, ".kora", "vdocs", "ROUNDTABLE_LOG.md"))
 	if err != nil {
 		t.Fatalf("expected ROUNDTABLE_LOG.md: %v", err)
 	}
 	if !strings.Contains(string(logBytes), "Micro-Roundtable Sync") || !strings.Contains(string(logBytes), "awesome-skill") {
 		t.Errorf("expected Micro-Roundtable sync entry in ROUNDTABLE_LOG.md, got:\n%s", string(logBytes))
 	}
-	// Handoff event in .varena/events.jsonl
-	evBytes, err := os.ReadFile(filepath.Join(proj2, ".varena", "events.jsonl"))
+	// Handoff event in .kora/events.jsonl
+	evBytes, err := os.ReadFile(filepath.Join(proj2, ".kora", "events.jsonl"))
 	if err != nil {
 		t.Fatalf("expected events.jsonl: %v", err)
 	}
@@ -611,8 +611,8 @@ func TestInstallExternalSkill(t *testing.T) {
 		t.Errorf("expected handoff event from Disha to Rit, got %+v", ev)
 	}
 
-	// 3. Auto-install when VARENA_AUTO_MODE=true (with autoConfirm=false)
-	t.Setenv("VARENA_AUTO_MODE", "true")
+	// 3. Auto-install when KORA_AUTO_MODE=true (with autoConfirm=false)
+	t.Setenv("KORA_AUTO_MODE", "true")
 	proj3, vault3 := setupProject(t)
 	runner3 := &mockSkillRunner{
 		fn: func(cwd, name string, args ...string) (string, error) {
@@ -628,10 +628,10 @@ func TestInstallExternalSkill(t *testing.T) {
 	}
 	res3, err := InstallExternalSkill(runner3, proj3, vault3, "org/derived-skill", "", false)
 	if err != nil {
-		t.Fatalf("InstallExternalSkill VARENA_AUTO_MODE failed: %v", err)
+		t.Fatalf("InstallExternalSkill KORA_AUTO_MODE failed: %v", err)
 	}
 	if !res3.Installed || !reflect.DeepEqual(res3.SkillNames, []string{"derived-skill"}) {
-		t.Errorf("expected auto-installed derived-skill via VARENA_AUTO_MODE, got %+v", res3)
+		t.Errorf("expected auto-installed derived-skill via KORA_AUTO_MODE, got %+v", res3)
 	}
 	if _, err := os.Stat(filepath.Join(vault3, "skills", "derived-skill", "SKILL.md")); err != nil {
 		t.Errorf("expected derived-skill cached in vault: %v", err)
@@ -640,10 +640,10 @@ func TestInstallExternalSkill(t *testing.T) {
 		t.Errorf("expected derived-skill mirrored to .claude/skills: %v", err)
 	}
 
-	// 4. Auto-install when VARENA_AUTO_MODE=true is set in .varena/.env (with env var unset)
-	t.Setenv("VARENA_AUTO_MODE", "")
+	// 4. Auto-install when KORA_AUTO_MODE=true is set in .kora/.env (with env var unset)
+	t.Setenv("KORA_AUTO_MODE", "")
 	proj4, vault4 := setupProject(t)
-	if err := os.WriteFile(filepath.Join(proj4, ".varena", ".env"), []byte("# studio config\nVARENA_AUTO_MODE=true\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(proj4, ".kora", ".env"), []byte("# studio config\nKORA_AUTO_MODE=true\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	runner4 := &mockSkillRunner{
@@ -660,10 +660,10 @@ func TestInstallExternalSkill(t *testing.T) {
 	}
 	res4, err := InstallExternalSkill(runner4, proj4, vault4, "org/repo", "env-skill", false)
 	if err != nil {
-		t.Fatalf("InstallExternalSkill .varena/.env VARENA_AUTO_MODE failed: %v", err)
+		t.Fatalf("InstallExternalSkill .kora/.env KORA_AUTO_MODE failed: %v", err)
 	}
 	if !res4.Installed || res4.NeedsConfirmation {
-		t.Errorf("expected auto-install via .varena/.env VARENA_AUTO_MODE=true, got %+v", res4)
+		t.Errorf("expected auto-install via .kora/.env KORA_AUTO_MODE=true, got %+v", res4)
 	}
 }
 
@@ -671,7 +671,7 @@ func TestStaffPlanAssetTagsProposesSumedh(t *testing.T) {
 	for _, tag := range []string{"icon", "logo", "assets", "branding", "background"} {
 		t.Run(tag, func(t *testing.T) {
 			proj := t.TempDir()
-			if err := os.MkdirAll(filepath.Join(proj, ".varena"), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Join(proj, ".kora"), 0o755); err != nil {
 				t.Fatal(err)
 			}
 			if err := os.MkdirAll(filepath.Join(proj, "docs"), 0o755); err != nil {
@@ -679,7 +679,7 @@ func TestStaffPlanAssetTagsProposesSumedh(t *testing.T) {
 			}
 			agents := models.DefaultAgents()
 			b, _ := json.MarshalIndent(agents, "", "  ")
-			if err := os.WriteFile(filepath.Join(proj, ".varena", "agents.config.json"), b, 0o644); err != nil {
+			if err := os.WriteFile(filepath.Join(proj, ".kora", "agents.config.json"), b, 0o644); err != nil {
 				t.Fatal(err)
 			}
 			prd := "# Product Requirements\nNeeds custom " + tag + " deliverables.\n"

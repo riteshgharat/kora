@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"varena/internal/models"
+	"kora/internal/models"
 )
 
 func TestEnsureGlobalSoulsAndSyncLocalMergesDeduplicated(t *testing.T) {
@@ -125,7 +125,7 @@ func TestInjectSoulsIntoWorkspaceIdempotentAndConfigUpdate(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cwd, ".claude", "agents"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(cwd, ".varena"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cwd, ".kora"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -140,7 +140,7 @@ func TestInjectSoulsIntoWorkspaceIdempotentAndConfigUpdate(t *testing.T) {
 	// Note: vicky.md is intentionally absent to verify missing files are skipped gracefully.
 
 	cfgBytes, _ := json.MarshalIndent(agents, "", "  ")
-	if err := os.WriteFile(filepath.Join(cwd, ".varena", "agents.config.json"), cfgBytes, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".kora", "agents.config.json"), cfgBytes, 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -188,7 +188,7 @@ func TestInjectSoulsIntoWorkspaceIdempotentAndConfigUpdate(t *testing.T) {
 		if count := strings.Count(text, soulMemoryHeader); count != 1 {
 			t.Fatalf("expected exactly 1 Soul Memory section in %s, got %d:\n%s", p, count, text)
 		}
-		if !strings.Contains(text, "[ESCALATED: VARENA_HEAVY_MODEL + Mandatory Verify Loop]") {
+		if !strings.Contains(text, "[ESCALATED: KORA_HEAVY_MODEL + Mandatory Verify Loop]") {
 			t.Fatalf("expected escalation banner in %s:\n%s", p, text)
 		}
 		if !strings.Contains(text, "- NEVER AGAIN: Always inspect rendered UI at mobile and desktop viewports") {
@@ -203,7 +203,7 @@ func TestInjectSoulsIntoWorkspaceIdempotentAndConfigUpdate(t *testing.T) {
 	}
 
 	// Verify agents.config.json profile updates & preservation.
-	cfgUpdatedRaw, err := os.ReadFile(filepath.Join(cwd, ".varena", "agents.config.json"))
+	cfgUpdatedRaw, err := os.ReadFile(filepath.Join(cwd, ".kora", "agents.config.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

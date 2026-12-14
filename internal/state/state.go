@@ -10,7 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"varena/internal/models"
+	"kora/internal/models"
+	"kora/internal/store"
 )
 
 var ValidModes = []string{"roundtable", "tinkering", "evaluation", "launch"}
@@ -43,21 +44,25 @@ type TransitionResult struct {
 	Forced   bool   `json:"forced"`
 }
 
-// TransitionMode validates exit gates (unless force=true) and updates PROJECT_STATE.json.
+// TransitionMode validates exit gates (unless force=true) and updates project state via SQLite OCC.
 func TransitionMode(cwd, targetMode string, force bool) (*TransitionResult, error) {
 	targetMode = strings.ToLower(strings.TrimSpace(targetMode))
 	if !IsValidActiveMode(targetMode) {
 		return nil, fmt.Errorf("invalid mode %q (expected roundtable|tinkering|evaluation|launch)", targetMode)
 	}
 
-	stPath := filepath.Join(cwd, ".varena", "PROJECT_STATE.json")
-	raw, err := os.ReadFile(stPath)
+	dbStore, err := store.Open(cwd)
 	if err != nil {
-		return nil, fmt.Errorf("read PROJECT_STATE.json: %w", err)
+		return nil, fmt.Errorf("open state store: %w", err)
 	}
-	var st models.ProjectState
-	if err := json.Unmarshal(raw, &st); err != nil {
-		return nil, err
+	defer dbStore.Close()
+
+	st, ver, err := dbStore.GetProjectState()
+	if err != nil {
+		return nil, fmt.Errorf("read project state: %w", err)
+	}
+	if ver == 0 {
+		return nil, fmt.Errorf("read PROJECT_STATE.json: not initialized")
 	}
 	from := st.ActiveMode
 	if from == "" {
@@ -76,16 +81,13 @@ func TransitionMode(cwd, targetMode string, force bool) (*TransitionResult, erro
 	st.ActiveMode = targetMode
 	st.CurrentPhase = modePhase[targetMode]
 	st.UpdatedAt = time.Now().UTC()
-	b, err := json.MarshalIndent(st, "", "  ")
-	if err != nil {
+	if _, err := dbStore.UpdateProjectStateOCC(ver, st); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(stPath, b, 0o644); err != nil {
-		return nil, err
-	}
+	_ = exportProjectStateSnapshot(cwd, st)
 
 	ceoName := "Rit"
-	if cfgRaw, err := os.ReadFile(filepath.Join(cwd, ".varena", "agents.config.json")); err == nil {
+	if cfgRaw, err := os.ReadFile(filepath.Join(models.ResolveReadStateDir(cwd), "agents.config.json")); err == nil {
 		var agents []models.AgentConfig
 		if json.Unmarshal(cfgRaw, &agents) == nil {
 			ceoName = models.CEOAgentName(agents)
@@ -101,11 +103,11 @@ func TransitionMode(cwd, targetMode string, force bool) (*TransitionResult, erro
 		Kind:     "mode_changed",
 		From:     from,
 		To:       targetMode,
-		Tool:     "varena-mode",
+		Tool:     "kora-mode",
 		ToolType: "cli",
 		Msg:      fmt.Sprintf("Mode transitioned: %s -> %s", from, targetMode),
 	}
-	_ = appendEvent(cwd, ev)
+	_ = appendEventWithStore(dbStore, cwd, ev)
 
 	return &TransitionResult{
 		FromMode: from,
@@ -157,21 +159,25 @@ type PhaseResult struct {
 
 // SetPhase validates 1..7, enforces forward mode exit gates when !force,
 // atomically syncs PROJECT_STATE.json, vdocs/PHASES.md, and vdocs/Active_Context.md,
-// and appends a mode_changed or handoff event to .varena/events.jsonl.
+// and appends a mode_changed or handoff event to .kora/events.jsonl.
 func SetPhase(cwd string, phase int, force bool) (*PhaseResult, error) {
 	spec, ok := PhaseSpecFor(phase)
 	if !ok {
 		return nil, fmt.Errorf("invalid phase %d (expected 1..7)", phase)
 	}
 
-	stPath := filepath.Join(cwd, ".varena", "PROJECT_STATE.json")
-	raw, err := os.ReadFile(stPath)
+	dbStore, err := store.Open(cwd)
 	if err != nil {
-		return nil, fmt.Errorf("read PROJECT_STATE.json: %w", err)
+		return nil, fmt.Errorf("open state store: %w", err)
 	}
-	var st models.ProjectState
-	if err := json.Unmarshal(raw, &st); err != nil {
-		return nil, err
+	defer dbStore.Close()
+
+	st, ver, err := dbStore.GetProjectState()
+	if err != nil {
+		return nil, fmt.Errorf("read project state: %w", err)
+	}
+	if ver == 0 {
+		return nil, fmt.Errorf("read PROJECT_STATE.json: not initialized")
 	}
 
 	fromMode := st.ActiveMode
@@ -196,15 +202,12 @@ func SetPhase(cwd string, phase int, force bool) (*PhaseResult, error) {
 	st.CurrentPhase = phase
 	st.ActiveMode = targetMode
 	st.UpdatedAt = now
-	stateBytes, err := json.MarshalIndent(st, "", "  ")
-	if err != nil {
+	if _, err := dbStore.UpdateProjectStateOCC(ver, st); err != nil {
 		return nil, err
 	}
-	if err := atomicWriteFile(stPath, append(stateBytes, '\n')); err != nil {
-		return nil, err
-	}
+	_ = exportProjectStateSnapshot(cwd, st)
 
-	vdocsDir := filepath.Join(cwd, ".varena", "vdocs")
+	vdocsDir := filepath.Join(models.ResolveWriteStateDir(cwd), "vdocs")
 	phasesPath := filepath.Join(vdocsDir, "PHASES.md")
 	if err := atomicWriteFile(phasesPath, []byte(renderPhasesMarkdown(spec, now))); err != nil {
 		return nil, err
@@ -217,7 +220,7 @@ func SetPhase(cwd string, phase int, force bool) (*PhaseResult, error) {
 	}
 
 	actorName := spec.Lead
-	if cfgRaw, err := os.ReadFile(filepath.Join(cwd, ".varena", "agents.config.json")); err == nil {
+	if cfgRaw, err := os.ReadFile(filepath.Join(models.ResolveReadStateDir(cwd), "agents.config.json")); err == nil {
 		var agents []models.AgentConfig
 		if json.Unmarshal(cfgRaw, &agents) == nil {
 			if fromMode != targetMode {
@@ -250,14 +253,14 @@ func SetPhase(cwd string, phase int, force bool) (*PhaseResult, error) {
 		Kind:     kind,
 		From:     fromRef,
 		To:       toRef,
-		Tool:     "varena-phase",
+		Tool:     "kora-phase",
 		ToolType: "cli",
 		Msg:      msg,
 	}
 	if kind == "handoff" {
 		ev.Role = "Phase Lead"
 	}
-	_ = appendEvent(cwd, ev)
+	_ = appendEventWithStore(dbStore, cwd, ev)
 
 	return &PhaseResult{
 		FromPhase: fromPhase,
@@ -297,7 +300,7 @@ func renderActiveContextMarkdown(active PhaseSpec, now time.Time, existing strin
 	customNotes := extractActiveContextNotes(existing)
 	var b strings.Builder
 	b.WriteString("# Active Context\n\n")
-	b.WriteString("- **Studio**: `varena`\n")
+	b.WriteString("- **Studio**: `kora`\n")
 	b.WriteString(fmt.Sprintf("- **Current Phase**: Phase %d — %s\n", active.Phase, active.Name))
 	b.WriteString(fmt.Sprintf("- **Active Mode**: `%s`\n", active.Mode))
 	b.WriteString(fmt.Sprintf("- **Active Lead**: %s\n", active.Lead))
@@ -391,7 +394,7 @@ func CheckExitGate(cwd, currentMode string) error {
 		for _, rel := range []string{
 			filepath.Join("docs", "PRD.md"),
 			filepath.Join("docs", "SECURITY.md"),
-			filepath.Join(".varena", "vdocs", "BUDGET.md"),
+			filepath.Join(".kora", "vdocs", "BUDGET.md"),
 		} {
 			if !hasSubstantiveContent(filepath.Join(cwd, rel)) {
 				return fmt.Errorf("roundtable exit gate blocked: %s is missing or empty", filepath.ToSlash(rel))
@@ -407,20 +410,20 @@ func CheckExitGate(cwd, currentMode string) error {
 			}
 		}
 	case "evaluation":
-		if !hasSubstantiveContent(filepath.Join(cwd, ".varena", "vdocs", "EVAL_REPORT.md")) {
-			return fmt.Errorf("evaluation exit gate blocked: .varena/vdocs/EVAL_REPORT.md is missing or empty")
+		if !hasSubstantiveContent(filepath.Join(models.ResolveReadStateDir(cwd), "vdocs", "EVAL_REPORT.md")) {
+			return fmt.Errorf("evaluation exit gate blocked: .kora/vdocs/EVAL_REPORT.md is missing or empty")
 		}
 		audit := SummarizeAudit(cwd)
 		if audit.Exists && audit.Critical > 0 {
-			return fmt.Errorf("evaluation exit gate blocked: .varena/vdocs/AUDIT.md has %d open Critical finding(s)", audit.Critical)
+			return fmt.Errorf("evaluation exit gate blocked: .kora/vdocs/AUDIT.md has %d open Critical finding(s)", audit.Critical)
 		}
 	}
 	return nil
 }
 
-// SummarizeAudit parses .varena/vdocs/AUDIT.md and counts Critical/High/Medium/Low findings.
+// SummarizeAudit parses .kora/vdocs/AUDIT.md and counts Critical/High/Medium/Low findings.
 func SummarizeAudit(cwd string) models.AuditSummary {
-	p := filepath.Join(cwd, ".varena", "vdocs", "AUDIT.md")
+	p := filepath.Join(models.ResolveReadStateDir(cwd), "vdocs", "AUDIT.md")
 	raw, err := os.ReadFile(p)
 	if err != nil {
 		return models.AuditSummary{Exists: false, Verdict: "NOT_PRESENT"}
@@ -452,7 +455,7 @@ type SecretFinding struct {
 	Masked string `json:"masked"`
 }
 
-// ScrubResult summarizes `varena scrub`.
+// ScrubResult summarizes `kora scrub`.
 type ScrubResult struct {
 	NamesReplaced    int             `json:"names_replaced"`
 	FilesModified    int             `json:"files_modified"`
@@ -490,9 +493,9 @@ func Scrub(cwd string, agents []models.AgentConfig) (*ScrubResult, error) {
 	// 1. Block AUDIT.md in docs/ or tracked in Git
 	if _, err := os.Stat(filepath.Join(cwd, "docs", "AUDIT.md")); err == nil {
 		res.AuditBlocked = true
-		res.AuditReason = "docs/AUDIT.md must never be placed in public docs/ (keep in git-ignored .varena/vdocs/AUDIT.md)"
+		res.AuditReason = "docs/AUDIT.md must never be placed in public docs/ (keep in git-ignored .kora/vdocs/AUDIT.md)"
 	}
-	if isTrackedInGit(cwd, ".varena/vdocs/AUDIT.md") || isTrackedInGit(cwd, "vdocs/AUDIT.md") || isTrackedInGit(cwd, "docs/AUDIT.md") {
+	if isTrackedInGit(cwd, ".kora/vdocs/AUDIT.md") || isTrackedInGit(cwd, ".varena/vdocs/AUDIT.md") || isTrackedInGit(cwd, "vdocs/AUDIT.md") || isTrackedInGit(cwd, "docs/AUDIT.md") {
 		res.AuditBlocked = true
 		res.AuditReason = "AUDIT.md is tracked/staged in Git; remove it from Git index immediately"
 	}
@@ -563,9 +566,9 @@ func Scrub(cwd string, agents []models.AgentConfig) (*ScrubResult, error) {
 		return nil, fmt.Errorf("cannot read docs/: %w", statErr)
 	}
 
-	// 3. Also scan .varena/events.jsonl for unmasked secrets
-	if raw, err := os.ReadFile(filepath.Join(cwd, ".varena", "events.jsonl")); err == nil {
-		res.SecretsFound = append(res.SecretsFound, scanSecrets(".varena/events.jsonl", string(raw))...)
+	// 3. Also scan .kora/events.jsonl for unmasked secrets
+	if raw, err := os.ReadFile(filepath.Join(models.ResolveReadStateDir(cwd), "events.jsonl")); err == nil {
+		res.SecretsFound = append(res.SecretsFound, scanSecrets(".kora/events.jsonl", string(raw))...)
 	}
 
 	// 4. Block tracked/staged AGENTS.md, CLAUDE.md, Rules.md if they contain personal agent names
@@ -685,12 +688,70 @@ func hasSubstantiveContent(path string) bool {
 	return false
 }
 
+// GetProjectState reads the current ProjectState and OCC version from the SQLite store.
+func GetProjectState(cwd string) (models.ProjectState, int64, error) {
+	dbStore, err := store.Open(cwd)
+	if err != nil {
+		return models.ProjectState{}, 0, err
+	}
+	defer dbStore.Close()
+	return dbStore.GetProjectState()
+}
+
+// AppendEvent appends an event to the SQLite store and mirrors it to .kora/events.jsonl.
+func AppendEvent(cwd string, ev models.Event) (int64, error) {
+	dbStore, err := store.Open(cwd)
+	if err != nil {
+		return 0, err
+	}
+	defer dbStore.Close()
+	seq, err := dbStore.AppendEvent(ev)
+	if err != nil {
+		return 0, err
+	}
+	_ = appendEventJSONL(cwd, ev)
+	return seq, nil
+}
+
+// ListEventsSince returns ordered events with seq > sinceSeq from the SQLite store.
+func ListEventsSince(cwd string, seq int64, limit int) ([]models.Event, error) {
+	dbStore, err := store.Open(cwd)
+	if err != nil {
+		return nil, err
+	}
+	defer dbStore.Close()
+	return dbStore.ListEventsSince(seq, limit)
+}
+
+func exportProjectStateSnapshot(cwd string, st models.ProjectState) error {
+	b, err := json.MarshalIndent(st, "", "  ")
+	if err != nil {
+		return err
+	}
+	stPath := filepath.Join(models.ResolveWriteStateDir(cwd), "PROJECT_STATE.json")
+	return atomicWriteFile(stPath, append(b, '\n'))
+}
+
 func appendEvent(cwd string, ev models.Event) error {
+	_, err := AppendEvent(cwd, ev)
+	return err
+}
+
+func appendEventWithStore(dbStore *store.Store, cwd string, ev models.Event) error {
+	if dbStore != nil {
+		if _, err := dbStore.AppendEvent(ev); err != nil {
+			return err
+		}
+	}
+	return appendEventJSONL(cwd, ev)
+}
+
+func appendEventJSONL(cwd string, ev models.Event) error {
 	b, err := json.Marshal(ev)
 	if err != nil {
 		return err
 	}
-	f, err := os.OpenFile(filepath.Join(cwd, ".varena", "events.jsonl"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	f, err := os.OpenFile(filepath.Join(models.ResolveWriteStateDir(cwd), "events.jsonl"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
 	}

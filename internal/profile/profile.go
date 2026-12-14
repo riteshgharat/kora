@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"varena/internal/models"
+	"kora/internal/models"
 )
 
 // RosterOverride customizes one agent's display name, avatar, or persona note.
@@ -19,7 +19,7 @@ type RosterOverride struct {
 	PersonaNote string `json:"persona_note,omitempty"`
 }
 
-// UserProfile is persisted at ~/.varena/profile.json for cross-project reuse.
+// UserProfile is persisted at ~/.kora/profile.json for cross-project reuse.
 type UserProfile struct {
 	SchemaVersion         string                    `json:"schema_version"`
 	DefaultMode           string                    `json:"default_mode"`
@@ -41,16 +41,16 @@ func DefaultProfile() UserProfile {
 	}
 }
 
-// GlobalProfilePath returns ~/.varena/profile.json.
+// GlobalProfilePath returns ~/.kora/profile.json.
 func GlobalProfilePath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".varena", "profile.json"), nil
+	return filepath.Join(home, ".kora", "profile.json"), nil
 }
 
-// LoadGlobalProfile loads ~/.varena/profile.json if it exists.
+// LoadGlobalProfile loads ~/.kora/profile.json if it exists (falling back read-only to ~/.varena/profile.json).
 // Returns (nil, nil) when no global profile has been created yet.
 func LoadGlobalProfile() (*UserProfile, error) {
 	p, err := GlobalProfilePath()
@@ -58,6 +58,18 @@ func LoadGlobalProfile() (*UserProfile, error) {
 		return nil, err
 	}
 	raw, err := os.ReadFile(p)
+	if os.IsNotExist(err) {
+		if home, herr := os.UserHomeDir(); herr == nil {
+			legacyDir := models.ResolveReadStateDir(home)
+			if filepath.Base(legacyDir) == models.LegacyStateDirName {
+				if lraw, lerr := os.ReadFile(filepath.Join(legacyDir, "profile.json")); lerr == nil {
+					raw = lraw
+					err = nil
+					p = filepath.Join(legacyDir, "profile.json")
+				}
+			}
+		}
+	}
 	if os.IsNotExist(err) {
 		return nil, nil
 	}
@@ -74,7 +86,7 @@ func LoadGlobalProfile() (*UserProfile, error) {
 	return &prof, nil
 }
 
-// SaveGlobalProfile writes prof to ~/.varena/profile.json.
+// SaveGlobalProfile writes prof to ~/.kora/profile.json.
 func SaveGlobalProfile(prof UserProfile) (string, error) {
 	p, err := GlobalProfilePath()
 	if err != nil {

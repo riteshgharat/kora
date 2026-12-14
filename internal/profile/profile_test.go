@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"varena/internal/models"
+	"kora/internal/models"
 )
 
 func TestGlobalProfileRoundtripAndApply(t *testing.T) {
@@ -23,7 +23,7 @@ func TestGlobalProfileRoundtripAndApply(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SaveGlobalProfile: %v", err)
 	}
-	if !strings.HasSuffix(savedPath, filepath.Join(".varena", "profile.json")) {
+	if !strings.HasSuffix(savedPath, filepath.Join(".kora", "profile.json")) {
 		t.Fatalf("unexpected profile path: %s", savedPath)
 	}
 	if _, err := os.Stat(savedPath); err != nil {

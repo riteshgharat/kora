@@ -13,13 +13,13 @@ import (
 	"strings"
 	"time"
 
-	"varena/internal/models"
-	"varena/internal/profile"
+	"kora/internal/models"
+	"kora/internal/profile"
 )
 
-// CoreProtocolSkills are the 18 core protocol skills linked on `varena init`.
+// CoreProtocolSkills are the 18 core protocol skills linked on `kora init`.
 var CoreProtocolSkills = []string{
-	"varena",
+	"kora",
 	"ponytail-audit",
 	"ponytail-review",
 	"caveman",
@@ -48,7 +48,7 @@ var DuplicateSkillAliases = map[string]string{
 }
 
 var claudeCommandNames = []string{
-	"varena",
+	"kora",
 	"ponytail-audit",
 	"ponytail-review",
 	"caveman",
@@ -58,13 +58,13 @@ var claudeCommandNames = []string{
 	"retro",
 }
 
-// DefaultVaultDir returns ~/.varena/vault.
+// DefaultVaultDir returns ~/.kora/vault.
 func DefaultVaultDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".varena", "vault"), nil
+	return filepath.Join(home, ".kora", "vault"), nil
 }
 
 // ExtractVault extracts embedded skills & personas into vaultDir/skills and vaultDir/personas,
@@ -163,7 +163,17 @@ func LinkCoreInitWithOptions(vaultDir, projectDir string, agents []models.AgentC
 	}
 
 	resolved := ResolveSkillDependencies(vaultDir, projectDir, rootSkills)
+	personaSkillSet := map[string]bool{"kora": true}
+	for _, a := range defaults {
+		if a.SkillFolder != "" {
+			personaSkillSet[a.SkillFolder] = true
+		}
+	}
+	homeDir, _ := os.UserHomeDir()
 	for _, skill := range resolved {
+		if !personaSkillSet[skill] && hasGlobalSkill(homeDir, skill) {
+			continue
+		}
 		ok, err := LinkSkill(vaultDir, projectDir, skill)
 		if err != nil {
 			return linked, err
@@ -177,6 +187,15 @@ func LinkCoreInitWithOptions(vaultDir, projectDir string, agents []models.AgentC
 		return linked, err
 	}
 	return linked, nil
+}
+
+func hasGlobalSkill(homeDir, skillName string) bool {
+	if strings.TrimSpace(homeDir) == "" || strings.TrimSpace(skillName) == "" {
+		return false
+	}
+	p := filepath.Join(homeDir, ".agents", "skills", skillName, "SKILL.md")
+	info, err := os.Stat(p)
+	return err == nil && !info.IsDir()
 }
 
 // ParseDeepReferencedSkills extracts skill slugs from lines matching `Deep Referenced Skills:`
@@ -300,7 +319,7 @@ func SyncClaudeHarness(projectDir, vaultDir string, agents []models.AgentConfig,
 		}
 		agentPath := filepath.Join(agentsDir, a.ID+".md")
 		existingSoul := extractClaudeSoulBlock(agentPath)
-		localScars := readLocalSoulScars(filepath.Join(projectDir, ".varena", "souls", a.ID+".md"))
+		localScars := readLocalSoulScars(filepath.Join(models.ResolveReadStateDir(projectDir), "souls", a.ID+".md"))
 
 		// Gather deep skills from persona, SKILL.md, and AgentConfig.Skills
 		var deepSkills []string
@@ -344,10 +363,10 @@ func SyncClaudeHarness(projectDir, vaultDir string, agents []models.AgentConfig,
 		var identity string
 		if roleOnly {
 			desc = fmt.Sprintf("%s (%s). %s", a.Role, a.Avatar, sysPrompt)
-			identity = fmt.Sprintf("You are **%s** (`%s`) inside the `varena` studio.", a.Role, a.Avatar)
+			identity = fmt.Sprintf("You are **%s** (`%s`) inside the `kora` studio.", a.Role, a.Avatar)
 		} else {
 			desc = fmt.Sprintf("%s (%s | %s). %s", a.Role, a.Name, a.Avatar, sysPrompt)
-			identity = fmt.Sprintf("You are **%s** (**%s**, `%s`) inside the `varena` studio.", a.Name, a.Role, a.Avatar)
+			identity = fmt.Sprintf("You are **%s** (**%s**, `%s`) inside the `kora` studio.", a.Name, a.Role, a.Avatar)
 		}
 		desc = strings.ReplaceAll(desc, "\"", "'")
 
@@ -367,11 +386,11 @@ func SyncClaudeHarness(projectDir, vaultDir string, agents []models.AgentConfig,
 		if sysPrompt != "" {
 			fmt.Fprintf(&body, "- **Mandate:** %s\n", sysPrompt)
 		}
-		fmt.Fprintf(&body, "1. Read `AGENTS.md`, `Rules.md`, `.varena/.env`, `.varena/PROJECT_STATE.json`, and `.varena/vdocs/Active_Context.md`.\n")
+		fmt.Fprintf(&body, "1. Read `AGENTS.md`, `Rules.md`, `.kora/.env`, `.kora/PROJECT_STATE.json`, and `.kora/vdocs/Active_Context.md`.\n")
 		fmt.Fprintf(&body, "2. Load `.agents/personas/%s.md` and %s.\n", a.ID, skillRef)
 		fmt.Fprintf(&body, "3. Follow all inlined principles and executable commands in your `SKILL.md`; invoke deep skills (%s) when needed.\n", deepNote)
 		fmt.Fprintf(&body, "4. If any required tool, MCP, or skill is missing, delegate provisioning to **%s** (`hr-disha`).\n", hrDisplay)
-		fmt.Fprintf(&body, "5. Enforce strict `docs/` (Role Titles only) vs `.varena/vdocs/` privacy split and emit `varena emit` telemetry on start, block, and completion.\n")
+		fmt.Fprintf(&body, "5. Enforce strict `docs/` (Role Titles only) vs `.kora/vdocs/` privacy split and emit `kora emit` telemetry on start, block, and completion.\n")
 
 		soulBlock := mergeSoulBlock(existingSoul, localScars)
 		if soulBlock != "" {
@@ -392,9 +411,9 @@ func SyncClaudeHarness(projectDir, vaultDir string, agents []models.AgentConfig,
 	for _, cmd := range claudeCommandNames {
 		var content string
 		if cmd == "retro" {
-			content = "---\ndescription: \"Run varena retrospective, update .varena/vdocs/LESSONS.md, promote SOUL scars, and update reputation\"\n---\n\nRun `varena retro $ARGUMENTS` in the workspace root and review `.varena/vdocs/LESSONS.md` and `.varena/souls/`.\n"
+			content = "---\ndescription: \"Run kora retrospective, update .kora/vdocs/LESSONS.md, promote SOUL scars, and update reputation\"\n---\n\nRun `kora retro $ARGUMENTS` in the workspace root and review `.kora/vdocs/LESSONS.md` and `.kora/souls/`.\n"
 		} else {
-			content = fmt.Sprintf("---\ndescription: \"Run the /%s varena studio workflow\"\n---\n\nLoad and follow `.claude/skills/%s/SKILL.md` (or `.agents/skills/%s/SKILL.md`) for this workspace.\n\nArguments: $ARGUMENTS\n", cmd, cmd, cmd)
+			content = fmt.Sprintf("---\ndescription: \"Run the /%s kora studio workflow\"\n---\n\nLoad and follow `.claude/skills/%s/SKILL.md` (or `.agents/skills/%s/SKILL.md`) for this workspace.\n\nArguments: $ARGUMENTS\n", cmd, cmd, cmd)
 		}
 		if err := os.WriteFile(filepath.Join(cmdsDir, cmd+".md"), []byte(content), 0o644); err != nil {
 			return err
@@ -667,7 +686,7 @@ func StaffPlan(cwd string) (*StaffProposal, error) {
 	return prop, nil
 }
 
-// HireResult summarizes a `varena hire` operation.
+// HireResult summarizes a `kora hire` operation.
 type HireResult struct {
 	HiredAgents  []string `json:"hired_agents"`
 	LinkedSkills []string `json:"linked_skills"`
@@ -675,7 +694,7 @@ type HireResult struct {
 
 // Hire links one agent (by id/name/skill_folder) or stack tag from vaultDir into cwd/.agents/skills/
 // (including transitive Deep Referenced Skills), syncs .claude/, marks hired: true in
-// .varena/agents.config.json, and emits kind: "hired" from lounge.
+// .kora/agents.config.json, and emits kind: "hired" from lounge.
 func Hire(cwd, vaultDir, target string) (*HireResult, error) {
 	target = strings.ToLower(strings.TrimSpace(target))
 	if target == "" {
@@ -755,7 +774,7 @@ func Hire(cwd, vaultDir, target string) (*HireResult, error) {
 			Kind:     "hired",
 			From:     hrName,
 			To:       agents[i].Name,
-			Tool:     "varena-hr",
+			Tool:     "kora-hr",
 			ToolType: "cli",
 			Msg:      fmt.Sprintf("Hired %s (%s) into %s", agents[i].Name, agents[i].Role, agents[i].Region),
 		})
@@ -770,7 +789,7 @@ func Hire(cwd, vaultDir, target string) (*HireResult, error) {
 	return res, nil
 }
 
-// CustomHireSpec defines a new custom specialist registered by Disha (`varena hr hire`).
+// CustomHireSpec defines a new custom specialist registered by Disha (`kora hr hire`).
 type CustomHireSpec struct {
 	ID     string
 	Name   string
@@ -780,7 +799,7 @@ type CustomHireSpec struct {
 }
 
 // HireCustom registers a new custom specialist (or activates an existing matching agent)
-// in .varena/agents.config.json, transitively links vault skills, syncs .claude/, and emits status: "active".
+// in .kora/agents.config.json, transitively links vault skills, syncs .claude/, and emits status: "active".
 func HireCustom(cwd, vaultDir string, spec CustomHireSpec) (*HireResult, error) {
 	name := strings.TrimSpace(spec.Name)
 	role := strings.TrimSpace(spec.Role)
@@ -839,7 +858,7 @@ func HireCustom(cwd, vaultDir string, spec CustomHireSpec) (*HireResult, error) 
 			Core:         false,
 			Hired:        true,
 			Status:       "active",
-			LastTool:     "varena-hr",
+			LastTool:     "kora-hr",
 			LastToolType: "cli",
 			LastMsg:      fmt.Sprintf("Provisioned by Disha as %s", role),
 			SystemPrompt: fmt.Sprintf("%s. Provisioned on demand by Disha.", role),
@@ -879,7 +898,7 @@ func HireCustom(cwd, vaultDir string, spec CustomHireSpec) (*HireResult, error) 
 		Kind:     "hired",
 		From:     hrName,
 		To:       agents[idx].Name,
-		Tool:     "varena-hr",
+		Tool:     "kora-hr",
 		ToolType: "cli",
 		Msg:      fmt.Sprintf("Hired custom specialist %s (%s) into %s", agents[idx].Name, agents[idx].Role, agents[idx].Region),
 	})
@@ -892,7 +911,7 @@ func HireCustom(cwd, vaultDir string, spec CustomHireSpec) (*HireResult, error) 
 		Kind:     "dispatch",
 		From:     hrName,
 		To:       agents[idx].Name,
-		Tool:     "varena-hr",
+		Tool:     "kora-hr",
 		ToolType: "cli",
 		Msg:      fmt.Sprintf("%s brought into loop by %s", agents[idx].Name, hrName),
 	})
@@ -925,7 +944,7 @@ func containsString(list []string, target string) bool {
 	return false
 }
 
-// FireResult summarizes a `varena fire` operation.
+// FireResult summarizes a `kora fire` operation.
 type FireResult struct {
 	FiredAgents    []string `json:"fired_agents"`
 	UnlinkedSkills []string `json:"unlinked_skills"`
@@ -1007,7 +1026,7 @@ func Fire(cwd, target string) (*FireResult, error) {
 				Kind:     "fired",
 				From:     hrName,
 				To:       agents[i].Name,
-				Tool:     "varena-hr",
+				Tool:     "kora-hr",
 				ToolType: "cli",
 				Msg:      fmt.Sprintf("Offboarded %s (%s) to vault", agents[i].Name, agents[i].Role),
 			})
@@ -1038,7 +1057,7 @@ func Fire(cwd, target string) (*FireResult, error) {
 		Region:   "lounge",
 		Status:   "active",
 		Kind:     "fired",
-		Tool:     "varena-hr",
+		Tool:     "kora-hr",
 		ToolType: "cli",
 		Msg:      fmt.Sprintf("Unlinked skill %s", target),
 	})
@@ -1139,8 +1158,8 @@ type SkillInstallResult struct {
 }
 
 // InstallExternalSkill executes `npx skills add <pkg> [--skill <name>] -y` when autoConfirm or
-// VARENA_AUTO_MODE is active, caches into vaultDir/skills/<name>, mirrors to .claude/skills/<name>,
-// appends a Micro-Roundtable sync entry to .varena/vdocs/ROUNDTABLE_LOG.md, and emits a handoff event.
+// KORA_AUTO_MODE is active, caches into vaultDir/skills/<name>, mirrors to .claude/skills/<name>,
+// appends a Micro-Roundtable sync entry to .kora/vdocs/ROUNDTABLE_LOG.md, and emits a handoff event.
 func InstallExternalSkill(runner SkillRunner, cwd, vaultDir, pkg, skillName string, autoConfirm bool) (*SkillInstallResult, error) {
 	pkg = strings.TrimSpace(pkg)
 	skillName = strings.TrimSpace(skillName)
@@ -1255,7 +1274,7 @@ func InstallExternalSkill(runner SkillRunner, cwd, vaultDir, pkg, skillName stri
 		return nil, err
 	}
 
-	_ = os.MkdirAll(filepath.Join(cwd, ".varena"), 0o755)
+	_ = os.MkdirAll(models.ResolveWriteStateDir(cwd), 0o755)
 	_ = appendEvent(cwd, models.Event{
 		TS:       time.Now().UTC(),
 		Agent:    hrName,
@@ -1300,10 +1319,10 @@ func deriveSkillNameFromPkg(pkg string) string {
 }
 
 func isAutoModeEnabled(cwd string) bool {
-	if strings.EqualFold(strings.TrimSpace(os.Getenv("VARENA_AUTO_MODE")), "true") {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("KORA_AUTO_MODE")), "true") {
 		return true
 	}
-	data, err := os.ReadFile(filepath.Join(cwd, ".varena", ".env"))
+	data, err := os.ReadFile(filepath.Join(models.ResolveReadStateDir(cwd), ".env"))
 	if err != nil {
 		return false
 	}
@@ -1313,7 +1332,7 @@ func isAutoModeEnabled(cwd string) bool {
 			continue
 		}
 		k, v, ok := strings.Cut(trim, "=")
-		if ok && strings.TrimSpace(k) == "VARENA_AUTO_MODE" && strings.EqualFold(strings.TrimSpace(v), "true") {
+		if ok && strings.TrimSpace(k) == "KORA_AUTO_MODE" && strings.EqualFold(strings.TrimSpace(v), "true") {
 			return true
 		}
 	}
@@ -1321,7 +1340,7 @@ func isAutoModeEnabled(cwd string) bool {
 }
 
 func appendMicroRoundtableSync(cwd, hrName, ceoName, pkg, skillNames string) error {
-	logPath := filepath.Join(cwd, ".varena", "vdocs", "ROUNDTABLE_LOG.md")
+	logPath := filepath.Join(models.ResolveWriteStateDir(cwd), "vdocs", "ROUNDTABLE_LOG.md")
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
 		return err
 	}
@@ -1330,7 +1349,7 @@ func appendMicroRoundtableSync(cwd, hrName, ceoName, pkg, skillNames string) err
 	if len(existing) > 0 && !strings.HasSuffix(string(existing), "\n") {
 		prefix = "\n"
 	}
-	entry := fmt.Sprintf("%s\n### Micro-Roundtable Sync — Skill Installed (%s)\n- **HR & Talent Provisioner (%s)> :** Installed `%s` from `%s`, cached in `~/.varena/vault/skills/`, and mirrored to `.agents/skills/` + `.claude/skills/`.\n- **CEO & Orchestrator (%s)> :** Alignment logged; verify scope & security constraints before applying `%s` to active tasks.\n",
+	entry := fmt.Sprintf("%s\n### Micro-Roundtable Sync — Skill Installed (%s)\n- **HR & Talent Provisioner (%s)> :** Installed `%s` from `%s`, cached in `~/.kora/vault/skills/`, and mirrored to `.agents/skills/` + `.claude/skills/`.\n- **CEO & Orchestrator (%s)> :** Alignment logged; verify scope & security constraints before applying `%s` to active tasks.\n",
 		prefix, skillNames, hrName, skillNames, pkg, ceoName, skillNames)
 	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
@@ -1346,7 +1365,7 @@ func containsWord(text, word string) bool {
 }
 
 func loadAgents(cwd string) ([]models.AgentConfig, error) {
-	raw, err := os.ReadFile(filepath.Join(cwd, ".varena", "agents.config.json"))
+	raw, err := os.ReadFile(filepath.Join(models.ResolveReadStateDir(cwd), "agents.config.json"))
 	if err != nil {
 		return nil, err
 	}
@@ -1362,7 +1381,7 @@ func saveAgents(cwd string, agents []models.AgentConfig) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(cwd, ".varena", "agents.config.json"), b, 0o644)
+	return os.WriteFile(filepath.Join(models.ResolveWriteStateDir(cwd), "agents.config.json"), b, 0o644)
 }
 
 func appendEvent(cwd string, ev models.Event) error {
@@ -1370,7 +1389,7 @@ func appendEvent(cwd string, ev models.Event) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.OpenFile(filepath.Join(cwd, ".varena", "events.jsonl"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	f, err := os.OpenFile(filepath.Join(models.ResolveWriteStateDir(cwd), "events.jsonl"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
 	}

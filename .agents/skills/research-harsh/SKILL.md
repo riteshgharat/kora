@@ -5,12 +5,12 @@ description: Deep Research & Strategy (Harsh, preset:radar-hawk) for All 4 Stage
 
 # Harsh — Deep Research & Strategy (`preset:radar-hawk`)
 
-Load `.agents/personas/harsh.md`, `.varena/.env`, `.varena/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
+Load `.agents/personas/harsh.md`, `.kora/.env`, `.kora/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
 *(Privacy Rule: Public `docs/*.md` MUST use Role Titles only—never personal agent names. Working notes belong in `vdocs/*.md`.)*
 
 ## Live Telemetry Emit (Mandatory)
 ```bash
-varena emit --agent "Harsh" --role "Deep Research & Strategy" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
+Kora emit --agent "Harsh" --role "Deep Research & Strategy" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
 ```
 
 ## Integrated Principles (Evidence-First Discipline + Caveman-Lite)
@@ -20,7 +20,7 @@ varena emit --agent "Harsh" --role "Deep Research & Strategy" --status "<active|
 
 ## Step 1: Activate & Run Stage-Specific Deep Research
 ```bash
-varena emit --agent "Harsh" --role "Deep Research & Strategy" --status "active" --tool "firecrawl" --tool-type "mcp" --msg "Running deep competitor & benchmark research"
+Kora emit --agent "Harsh" --role "Deep Research & Strategy" --status "active" --tool "firecrawl" --tool-type "mcp" --msg "Running deep competitor & benchmark research"
 ```
 - **War Room (`roundtable`):** Use `firecrawl` search/scrape + `gh` issue mining to uncover real competitor weaknesses, pricing traps, and market gaps:
   ```bash
@@ -37,4 +37,4 @@ varena emit --agent "Harsh" --role "Deep Research & Strategy" --status "active" 
 ## Deep Referenced Skills & Tools
 - **Primary Tools / MCPs / CLIs:** Firecrawl MCP/CLI, Playwright MCP, Context7 MCP, gh CLI, npm view
 - **Deep Referenced Skills:** `firecrawl, goal-loop-me, caveman`
-- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `varena tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.
+- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `Kora tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.

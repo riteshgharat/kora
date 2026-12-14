@@ -16,17 +16,17 @@ import (
 	"sync"
 	"time"
 
-	"varena/internal/models"
+	"kora/internal/models"
 )
 
 const (
 	protocolVersion = "2024-11-05"
-	serverName      = "varena-mcp"
-	serverVersion   = "3.1.0"
+	serverName      = "kora-mcp"
+	serverVersion   = "2.0.0-dev"
 	defaultPort     = 4173
 )
 
-// Config configures the varena MCP stdio server.
+// Config configures the kora MCP stdio server.
 type Config struct {
 	Workspace    string
 	Port         int
@@ -59,7 +59,7 @@ func (c Config) normalized() Config {
 }
 
 func resolvePortFromEnv(workspace string) int {
-	raw, err := os.ReadFile(filepath.Join(workspace, ".varena", ".env"))
+	raw, err := os.ReadFile(filepath.Join(models.ResolveReadStateDir(workspace), ".env"))
 	if err != nil {
 		return defaultPort
 	}
@@ -69,7 +69,7 @@ func resolvePortFromEnv(workspace string) int {
 			continue
 		}
 		k, v, ok := strings.Cut(line, "=")
-		if !ok || strings.TrimSpace(k) != "VARENA_DASHBOARD_PORT" {
+		if !ok || strings.TrimSpace(k) != "KORA_DASHBOARD_PORT" {
 			continue
 		}
 		val := strings.Trim(strings.TrimSpace(v), `"'`)
@@ -159,7 +159,7 @@ func ServeStdio(ctx context.Context, cfg Config, in io.Reader, out io.Writer) er
 			}
 			var req rpcRequest
 			if err := json.Unmarshal([]byte(trimmed), &req); err != nil {
-				fmt.Fprintf(os.Stderr, "[varena-mcp] invalid JSON-RPC frame: %v\n", err)
+				fmt.Fprintf(os.Stderr, "[kora-mcp] invalid JSON-RPC frame: %v\n", err)
 				_ = writeResp(rpcResponse{
 					JSONRPC: "2.0",
 					ID:      json.RawMessage("null"),
@@ -237,7 +237,7 @@ func handleRPC(ctx context.Context, cfg Config, req rpcRequest) rpcResponse {
 func askUserQuestionToolSchema() map[string]any {
 	return map[string]any{
 		"name":        "ask_user_question",
-		"description": "Ask the user an interactive multiple-choice question in the varena Virtual Agent Office dashboard, or automatically fall back to a formatted chat MCQ when the dashboard UI is offline or headless.",
+		"description": "Ask the user an interactive multiple-choice question in the kora Virtual Agent Office dashboard, or automatically fall back to a formatted chat MCQ when the dashboard UI is offline or headless.",
 		"inputSchema": map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -354,7 +354,7 @@ func callAskUserQuestion(ctx context.Context, cfg Config, rawArgs json.RawMessag
 	}
 
 	if err := appendQuestion(cfg.Workspace, q); err != nil {
-		fmt.Fprintf(os.Stderr, "[varena-mcp] failed to append questions.jsonl: %v\n", err)
+		fmt.Fprintf(os.Stderr, "[kora-mcp] failed to append questions.jsonl: %v\n", err)
 		return nil, &rpcError{Code: -32603, Message: fmt.Sprintf("persist question: %v", err)}
 	}
 
@@ -379,7 +379,7 @@ func callAskUserQuestion(ctx context.Context, cfg Config, rawArgs json.RawMessag
 	}
 
 	if err := postQuestionSkipWrite(ctx, cfg.HTTPClient, baseURL, q); err != nil {
-		fmt.Fprintf(os.Stderr, "[varena-mcp] POST /api/questions?skip_write=1 failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "[kora-mcp] POST /api/questions?skip_write=1 failed: %v\n", err)
 		emitToolBlockedEvent(cfg.Workspace, q, fmt.Sprintf("dashboard post failed: %v", err))
 		return toolJSONResult(map[string]any{
 			"status":       "pending_chat_fallback",
@@ -553,7 +553,7 @@ func pollQuestionAnswer(ctx context.Context, cfg Config, baseURL, questionID str
 }
 
 func appendQuestion(workspace string, q models.QuestionRequest) error {
-	p := filepath.Join(workspace, ".varena", "questions.jsonl")
+	p := filepath.Join(models.ResolveWriteStateDir(workspace), "questions.jsonl")
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}
@@ -586,14 +586,14 @@ func emitToolBlockedEvent(workspace string, q models.QuestionRequest, reason str
 		ToolType: "mcp",
 		Msg:      fmt.Sprintf("ask_user_question (%s) fell back to chat MCQ: %s", q.ID, reason),
 	}
-	p := filepath.Join(workspace, ".varena", "events.jsonl")
+	p := filepath.Join(models.ResolveWriteStateDir(workspace), "events.jsonl")
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		fmt.Fprintf(os.Stderr, "[varena-mcp] mkdir .varena failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "[kora-mcp] mkdir .kora failed: %v\n", err)
 		return
 	}
 	f, err := os.OpenFile(p, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "[varena-mcp] open events.jsonl failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "[kora-mcp] open events.jsonl failed: %v\n", err)
 		return
 	}
 	defer f.Close()

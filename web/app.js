@@ -1,4 +1,4 @@
-// varena v2.0 — Hybrid Illustrated Architectural Studio UI (< 18 MB RAM)
+// KORA v2.0 — Hybrid Illustrated Architectural Studio UI (< 18 MB RAM)
 // Layer 1: Pre-rendered 1920x1080 Light & Dark WebP architectural backdrops (GPU drawImage)
 // Layer 2: Hand-inked procedural character sprites + SVG Character Customizer
 // Layer 3: Live Canvas overlays (Debate arcs, floating [MCP]/[CLI] badges, Shardy's Gate pulse, Artifact packets)
@@ -11,7 +11,7 @@ const HAIR_COLORS = ["#1f1b18", "#3b2a22", "#5c3a21", "#8b5a2b", "#6b7280", "#d9
 const OUTFIT_COLORS = ["#3b6ea5", "#d97757", "#10b981", "#7c3aed", "#c8a97e", "#e11d48"];
 const HAIR_STYLES = ["short", "quiff", "curly", "coils", "bob", "bun", "cap"];
 const OUTFIT_STYLES = ["sweater", "hoodie", "blazer", "tee"];
-const PROFILE_STORE_KEY = "varena_custom_profiles_v3";
+const PROFILE_STORE_KEY = "KORA_custom_profiles_v3";
 const avatarImgCache = new Map();
 const headSvgCache = new Map();
 
@@ -144,7 +144,7 @@ function createDefaultAgents() {
     return {
       id, name, role, region, status,
       profile: merged,
-      system_prompt: `${role} in the varena studio. Follows karpathy-guidelines, ponytail-review, and caveman-protocol.`,
+      system_prompt: `${role} in the KORA studio. Follows karpathy-guidelines, ponytail-review, and caveman-protocol.`,
       tools: tools.map(([n, t]) => ({ name: n, type: t })),
       last_msg: status === "active" ? `Working in ${region.replace("_", " ")}` : "Resting in Studio Lounge"
     };
@@ -157,7 +157,7 @@ function createDefaultAgents() {
     mk("isha", "Isha", "Product Designer (UI/UX)", "war_room", "active", "#5c3a21", "#c8a97e", true, "Creative", "Creative", [["Stitch MCP", "mcp"], ["impeccable-design", "skill"]], { gender: "female", skin: "#fde8d7", hairStyle: "curly", outfitStyle: "sweater" }),
     mk("prash", "Prash", "Tech Lead / Architect", "war_room", "active", "#1f1b18", "#10b981", false, "Focused", "Pragmatic", [["Context7 MCP", "mcp"], ["karpathy-guidelines", "skill"]], { gender: "male", skin: "#d59b6a", hairStyle: "short", outfitStyle: "hoodie", beard: true }),
     mk("shardy", "Shardy", "QA Lead & Security Auditor", "qa_track", "active", "#1f1b18", "#e11d48", true, "Focused", "Strict", [["Playwright MCP", "mcp"], ["ponytail-audit", "skill"]], { gender: "male", skin: "#f4cfa8", hairStyle: "short", outfitStyle: "blazer", beard: true }),
-    mk("disha", "Disha", "HR & Talent Provisioner", "lounge", "active", "#1f1b18", "#10b981", true, "Collaborative", "Pragmatic", [["find-skills", "skill"], ["varena HR CLI", "cli"]], { gender: "female", skin: "#d59b6a", hairStyle: "coils", outfitStyle: "sweater" }),
+    mk("disha", "Disha", "HR & Talent Provisioner", "lounge", "active", "#1f1b18", "#10b981", true, "Collaborative", "Pragmatic", [["find-skills", "skill"], ["KORA HR CLI", "cli"]], { gender: "female", skin: "#d59b6a", hairStyle: "coils", outfitStyle: "sweater" }),
     mk("hritik", "Hritik", "Growth, Business & GTM", "mission_control", "idle", "#3b2a22", "#d97757", false, "Collaborative", "Creative", [["PostHog MCP", "mcp"], ["caveman", "skill"]], { gender: "male", skin: "#d59b6a", hairStyle: "quiff", outfitStyle: "blazer" }),
     mk("deven", "Deven", "Social Media & Trend Strategist", "mission_control", "idle", "#1f1b18", "#7c3aed", false, "Creative", "Creative", [["Firecrawl MCP", "mcp"], ["FFmpeg CLI", "cli"]], { gender: "male", skin: "#f4cfa8", hairStyle: "cap", outfitStyle: "hoodie", headphones: true }),
     mk("sumedh", "Sumedh", "Media, Assets & Document Specialist", "mission_control", "idle", "#3b2a22", "#d97757", false, "Creative", "Creative", [["FFmpeg CLI", "cli"], ["canvas-design", "skill"]], { gender: "male", skin: "#d59b6a", hairStyle: "curly", outfitStyle: "sweater" }),
@@ -176,7 +176,7 @@ function createDefaultAgents() {
 function createDefaultTools() {
   return [
     { name: "Stitch MCP", type: "mcp", min_mode: "hackathon", fallback: "docs/DESIGN.md + HTML wireframe", status: "OK (Native)", agents: ["isha", "ayush", "mohit", "gurya"] },
-    { name: "Varena Question MCP", type: "mcp", min_mode: "hackathon", command: "varena", fallback: "Structured chat MCQ", status: "OK (Native)", agents: ["rit", "susu", "isha", "prash", "disha", "shardy", "raj"] },
+    { name: "KORA Question MCP", type: "mcp", min_mode: "hackathon", command: "KORA", fallback: "Structured chat MCQ", status: "OK (Native)", agents: ["rit", "susu", "isha", "prash", "disha", "shardy", "raj"] },
     { name: "Context7 MCP", type: "mcp", min_mode: "hackathon", fallback: "Local framework docs", status: "OK (Native)", agents: ["prash", "tejas", "ayush", "mohit"] },
     { name: "Postgres / Supabase MCP", type: "mcp", min_mode: "mvp", fallback: "SQLite local", status: "OK (Native)", agents: ["prash", "chetas"] },
     { name: "Firecrawl MCP", type: "mcp", min_mode: "mvp", fallback: "Playwright MCP", status: "OK (Native)", agents: ["harsh", "isha", "prash", "ayush", "tejas", "hritik", "deven"] },
@@ -191,7 +191,7 @@ function createDefaultTools() {
 }
 
 const appState = {
-  theme: localStorage.getItem("varena_theme") || "light",
+  theme: localStorage.getItem("KORA_theme") || "light",
   activeView: "arena",
   activeRegion: "overview",
   autoFollow: true,
@@ -199,7 +199,7 @@ const appState = {
   projectMode: "mvp",
   estSpend: 1.40,
   gateStatus: "pass",
-  projects: [{ name: "varena-workspace", path: "." }],
+  projects: [{ name: "KORA-workspace", path: "." }],
   activeRoot: ".",
   agents: createDefaultAgents(),
   sprites: new Map(),
@@ -972,7 +972,7 @@ function normalizeToolStatus(t) {
 }
 
 function formatEventTicker(ev) {
-  if (!ev) return "Waiting for varena events...";
+  if (!ev) return "Waiting for KORA events...";
   const kind = ev.kind ? `[${String(ev.kind).toUpperCase()}] ` : "";
   const route = ev.from && ev.to ? `${ev.from} -> ${ev.to}` : (ev.agent || "Studio");
   const msg = ev.msg || ev.status || "";
@@ -1039,7 +1039,7 @@ function renderQAFeed() {
         : `<img loading="lazy" src="${escHtml(r.url)}" alt="${escHtml(r.name)}"/>`}
       <button class="btn-outline small" data-route-qa="${escHtml(r.name)}">Route Failure to Agent</button>
     </div>
-  `).join("") : `<div class="rec-card mono muted">No screenshots or .webm recordings in <b>.varena/recordings/</b> yet.</div>`;
+  `).join("") : `<div class="rec-card mono muted">No screenshots or .webm recordings in <b>.kora/recordings/</b> yet.</div>`;
 
   $("recordingsGrid").querySelectorAll("[data-route-qa]").forEach(btn => {
     btn.onclick = () => postJSON("/api/emit", {
@@ -1391,7 +1391,7 @@ function switchView(view) {
 
 function applyTheme(theme) {
   appState.theme = theme;
-  localStorage.setItem("varena_theme", theme);
+  localStorage.setItem("KORA_theme", theme);
   document.documentElement.dataset.theme = theme;
   $("themeIconSun").classList.toggle("hidden", theme === "dark");
   $("themeIconMoon").classList.toggle("hidden", theme === "light");

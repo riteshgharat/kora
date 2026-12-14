@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,11 +20,13 @@ import (
 	"github.com/fsnotify/fsnotify"
 	"github.com/gorilla/websocket"
 
-	"varena/internal/cli"
-	"varena/internal/hr"
-	"varena/internal/models"
-	"varena/internal/state"
-	"varena/internal/tools"
+	"kora/internal/cli"
+	"kora/internal/hr"
+	"kora/internal/models"
+	"kora/internal/state"
+	"kora/internal/store"
+	"kora/internal/telemetry"
+	"kora/internal/tools"
 )
 
 const maxRingEvents = 200
@@ -35,6 +38,7 @@ type WSMessage struct {
 
 type Server struct {
 	mu         sync.RWMutex
+	clientsMu  sync.RWMutex
 	activeRoot string
 	state      models.ProjectState
 	agents     []models.AgentConfig
@@ -46,6 +50,19 @@ type Server struct {
 	upgrader   websocket.Upgrader
 }
 
+func isLocalhostOrigin(r *http.Request) bool {
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if origin == "" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	return host == "127.0.0.1" || host == "localhost" || host == "::1"
+}
+
 func New(initialRoot string, webFS fs.FS) (*Server, error) {
 	w, err := fsnotify.NewWatcher()
 	if err != nil {
@@ -55,13 +72,27 @@ func New(initialRoot string, webFS fs.FS) (*Server, error) {
 		clients:  make(map[*websocket.Conn]bool),
 		watcher:  w,
 		webFS:    webFS,
-		upgrader: websocket.Upgrader{CheckOrigin: func(r *http.Request) bool { return true }},
+		upgrader: websocket.Upgrader{CheckOrigin: isLocalhostOrigin},
 	}
 	if err := s.loadWorkspace(initialRoot); err != nil {
 		return nil, err
 	}
 	go s.watchLoop()
 	return s, nil
+}
+
+// Close releases server watcher and active WebSocket client connections.
+func (s *Server) Close() error {
+	s.clientsMu.Lock()
+	for c := range s.clients {
+		_ = c.Close()
+		delete(s.clients, c)
+	}
+	s.clientsMu.Unlock()
+	if s.watcher != nil {
+		return s.watcher.Close()
+	}
+	return nil
 }
 
 // loadWorkspace swaps ONLY the active workspace into RAM (0 MB for dormant projects).
@@ -86,8 +117,8 @@ func (s *Server) loadWorkspace(root string) error {
 	s.applyEventsToAgents()
 	s.mu.Unlock()
 
-	for _, sub := range []string{".varena", ".varena/recordings", ".varena/vdocs"} {
-		dir := filepath.Join(abs, sub)
+	stateDir := models.ResolveReadStateDir(abs)
+	for _, dir := range []string{stateDir, filepath.Join(stateDir, "recordings"), filepath.Join(stateDir, "vdocs")} {
 		if _, err := os.Stat(dir); err == nil {
 			_ = s.watcher.Add(dir)
 		}
@@ -172,6 +203,7 @@ func (s *Server) Start(port int, openBrowser bool) error {
 	mux.HandleFunc("/api/avatars", s.handleUploadAvatar)
 	mux.HandleFunc("/api/tasks", s.handleTasks)
 	mux.HandleFunc("/api/emit", s.handleEmit)
+	mux.HandleFunc("/api/agui/events", s.handleAGUIEvents)
 	mux.HandleFunc("/api/questions", s.handleQuestions)
 	mux.HandleFunc("/api/questions/answer", s.handleQuestionAnswer)
 	mux.HandleFunc("/recordings/", s.handleRecordingFile)
@@ -185,7 +217,7 @@ func (s *Server) Start(port int, openBrowser bool) error {
 
 	addr := fmt.Sprintf("127.0.0.1:%d", port)
 	url := fmt.Sprintf("http://%s", addr)
-	fmt.Printf("[varena] Virtual Agent Office listening on %s (workspace: %s)\n", url, s.activeRoot)
+	fmt.Printf("[kora] Virtual Agent Office listening on %s (workspace: %s)\n", url, s.activeRoot)
 	if openBrowser {
 		go openURL(url)
 	}
@@ -211,6 +243,9 @@ func (s *Server) snapshot() map[string]any {
 	}
 	questionsCopy := make([]models.QuestionRequest, len(s.questions))
 	copy(questionsCopy, s.questions)
+	s.clientsMu.RLock()
+	wsClients := len(s.clients)
+	s.clientsMu.RUnlock()
 	return map[string]any{
 		"active_root":    s.activeRoot,
 		"state":          s.state,
@@ -223,9 +258,9 @@ func (s *Server) snapshot() map[string]any {
 		"tools_registry": tools.LoadRegistry(s.activeRoot),
 		"events":         s.ringEvents,
 		"questions":      questionsCopy,
-		"ws_clients":     len(s.clients),
-		"tasks":          parseTasksMarkdown(filepath.Join(s.activeRoot, ".varena", "vdocs", "TASKS.md")),
-		"recordings":     listRecordings(filepath.Join(s.activeRoot, ".varena", "recordings")),
+		"ws_clients":     wsClients,
+		"tasks":          parseTasksMarkdown(filepath.Join(models.ResolveReadStateDir(s.activeRoot), "vdocs", "TASKS.md")),
+		"recordings":     listRecordings(filepath.Join(models.ResolveReadStateDir(s.activeRoot), "recordings")),
 		"projects":       reg.Projects,
 	}
 }
@@ -235,12 +270,19 @@ func (s *Server) broadcast(msg WSMessage) {
 	if err != nil {
 		return
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.clientsMu.RLock()
+	conns := make([]*websocket.Conn, 0, len(s.clients))
 	for c := range s.clients {
+		conns = append(conns, c)
+	}
+	s.clientsMu.RUnlock()
+
+	for _, c := range conns {
 		if err := c.WriteMessage(websocket.TextMessage, b); err != nil {
 			_ = c.Close()
+			s.clientsMu.Lock()
 			delete(s.clients, c)
+			s.clientsMu.Unlock()
 		}
 	}
 }
@@ -250,17 +292,17 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	s.mu.Lock()
+	s.clientsMu.Lock()
 	s.clients[conn] = true
-	s.mu.Unlock()
+	s.clientsMu.Unlock()
 
 	initMsg, _ := json.Marshal(WSMessage{Type: "state_sync", Payload: s.snapshot()})
 	_ = conn.WriteMessage(websocket.TextMessage, initMsg)
 
 	defer func() {
-		s.mu.Lock()
+		s.clientsMu.Lock()
 		delete(s.clients, conn)
-		s.mu.Unlock()
+		s.clientsMu.Unlock()
 		_ = conn.Close()
 	}()
 	for {
@@ -268,6 +310,29 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+}
+
+func (s *Server) handleAGUIEvents(w http.ResponseWriter, r *http.Request) {
+	s.mu.RLock()
+	root := s.activeRoot
+	s.mu.RUnlock()
+
+	events, err := state.ListEventsSince(root, 0, maxRingEvents)
+	if err != nil {
+		events = loadRecentEvents(root, maxRingEvents)
+	}
+	var traces []telemetry.TraceEvent
+	if runID := strings.TrimSpace(r.URL.Query().Get("run_id")); runID != "" {
+		if dbStore, serr := store.Open(root); serr == nil {
+			traces, _ = telemetry.ListTracesByRun(dbStore, runID)
+			_ = dbStore.Close()
+		}
+	}
+	writeJSON(w, map[string]any{
+		"protocol": "ag-ui",
+		"events":   events,
+		"traces":   traces,
+	})
 }
 
 func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
@@ -359,7 +424,7 @@ func (s *Server) handleMode(w http.ResponseWriter, r *http.Request) {
 	s.state.ProjectMode = projMode
 	s.state.BudgetCap = models.ModeBudgetCap(projMode)
 	s.state.UpdatedAt = time.Now().UTC()
-	p := filepath.Join(s.activeRoot, ".varena", "PROJECT_STATE.json")
+	p := filepath.Join(models.ResolveWriteStateDir(s.activeRoot), "PROJECT_STATE.json")
 	b, _ := json.MarshalIndent(s.state, "", "  ")
 	_ = os.WriteFile(p, append(b, '\n'), 0o644)
 	s.mu.Unlock()
@@ -523,7 +588,7 @@ func (s *Server) handleSaveAgent(w http.ResponseWriter, r *http.Request) {
 	if !updated {
 		s.agents = append(s.agents, incoming)
 	}
-	p := filepath.Join(s.activeRoot, ".varena", "agents.config.json")
+	p := filepath.Join(models.ResolveWriteStateDir(s.activeRoot), "agents.config.json")
 	b, _ := json.MarshalIndent(s.agents, "", "  ")
 	_ = os.WriteFile(p, append(b, '\n'), 0o644)
 	s.mu.Unlock()
@@ -552,7 +617,7 @@ func (s *Server) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 	}
 	safeName := fmt.Sprintf("avatar-%d%s", time.Now().UnixNano(), ext)
 	s.mu.RLock()
-	dstPath := filepath.Join(s.activeRoot, ".varena", "avatars", safeName)
+	dstPath := filepath.Join(models.ResolveWriteStateDir(s.activeRoot), "avatars", safeName)
 	s.mu.RUnlock()
 	_ = os.MkdirAll(filepath.Dir(dstPath), 0o755)
 
@@ -574,7 +639,7 @@ func (s *Server) handleTasks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.RLock()
-	p := filepath.Join(s.activeRoot, ".varena", "vdocs", "TASKS.md")
+	p := filepath.Join(models.ResolveWriteStateDir(s.activeRoot), "vdocs", "TASKS.md")
 	s.mu.RUnlock()
 	if err := writeTasksMarkdown(p, tasks); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -747,7 +812,7 @@ func (s *Server) handleQuestionAnswer(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleRecordingFile(w http.ResponseWriter, r *http.Request) {
 	name := filepath.Base(strings.TrimPrefix(r.URL.Path, "/recordings/"))
 	s.mu.RLock()
-	p := filepath.Join(s.activeRoot, ".varena", "recordings", name)
+	p := filepath.Join(models.ResolveReadStateDir(s.activeRoot), "recordings", name)
 	s.mu.RUnlock()
 	// http.ServeFile natively supports HTTP Range requests for .webm video streaming!
 	http.ServeFile(w, r, p)
@@ -756,7 +821,7 @@ func (s *Server) handleRecordingFile(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleAvatarFile(w http.ResponseWriter, r *http.Request) {
 	name := filepath.Base(strings.TrimPrefix(r.URL.Path, "/avatars/"))
 	s.mu.RLock()
-	p := filepath.Join(s.activeRoot, ".varena", "avatars", name)
+	p := filepath.Join(models.ResolveReadStateDir(s.activeRoot), "avatars", name)
 	s.mu.RUnlock()
 	http.ServeFile(w, r, p)
 }
@@ -764,7 +829,7 @@ func (s *Server) handleAvatarFile(w http.ResponseWriter, r *http.Request) {
 // --- Local File Parsers ---
 
 func loadRoutingConfig(root string) models.RoutingConfig {
-	p := filepath.Join(root, ".varena", "routing.json")
+	p := filepath.Join(models.ResolveReadStateDir(root), "routing.json")
 	raw, err := os.ReadFile(p)
 	if err != nil {
 		return models.DefaultRoutingConfig()
@@ -777,11 +842,17 @@ func loadRoutingConfig(root string) models.RoutingConfig {
 }
 
 func loadProjectState(root string) models.ProjectState {
-	p := filepath.Join(root, ".varena", "PROJECT_STATE.json")
+	if st, ver, err := state.GetProjectState(root); err == nil && ver > 0 {
+		if st.BudgetCap == "" {
+			st.BudgetCap = models.ModeBudgetCap(st.ProjectMode)
+		}
+		return st
+	}
+	p := filepath.Join(models.ResolveReadStateDir(root), "PROJECT_STATE.json")
 	raw, err := os.ReadFile(p)
 	if err != nil {
 		return models.ProjectState{
-			Studio: "varena", ProjectName: filepath.Base(root),
+			Studio: "kora", ProjectName: filepath.Base(root),
 			ProjectMode: "mvp", BudgetCap: models.ModeBudgetCap("mvp"),
 		}
 	}
@@ -794,7 +865,10 @@ func loadProjectState(root string) models.ProjectState {
 }
 
 func loadRecentEvents(root string, capN int) []models.Event {
-	p := filepath.Join(root, ".varena", "events.jsonl")
+	if events, err := state.ListEventsSince(root, 0, capN); err == nil && len(events) > 0 {
+		return events
+	}
+	p := filepath.Join(models.ResolveReadStateDir(root), "events.jsonl")
 	f, err := os.Open(p)
 	if err != nil {
 		return []models.Event{}
@@ -821,7 +895,7 @@ func loadRecentEvents(root string, capN int) []models.Event {
 }
 
 func loadQuestions(root string) []models.QuestionRequest {
-	p := filepath.Join(root, ".varena", "questions.jsonl")
+	p := filepath.Join(models.ResolveReadStateDir(root), "questions.jsonl")
 	f, err := os.Open(p)
 	if err != nil {
 		return []models.QuestionRequest{}
@@ -855,7 +929,7 @@ func upsertQuestion(list *[]models.QuestionRequest, q models.QuestionRequest) {
 }
 
 func appendQuestionRecord(root string, q models.QuestionRequest) error {
-	p := filepath.Join(root, ".varena", "questions.jsonl")
+	p := filepath.Join(models.ResolveWriteStateDir(root), "questions.jsonl")
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}

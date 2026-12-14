@@ -1,6 +1,6 @@
 ---
 name: karpathy-guidelines
-description: Behavioral engineering guidelines derived from Andrej Karpathy's observations on LLM coding pitfalls (multica-ai/andrej-karpathy-skills): Think Before Coding, Simplicity First, Surgical Changes, and Goal-Driven Execution.
+description: "Behavioral engineering guidelines derived from Andrej Karpathy's observations on LLM coding pitfalls (multica-ai/andrej-karpathy-skills): Think Before Coding, Simplicity First, Surgical Changes, and Goal-Driven Execution."
 ---
 
 # Karpathy Engineering Guidelines

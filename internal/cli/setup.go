@@ -9,13 +9,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"varena/internal/hr"
-	"varena/internal/models"
-	"varena/internal/profile"
+	"kora/internal/env"
+	"kora/internal/hr"
+	"kora/internal/models"
+	"kora/internal/profile"
 )
 
-// Setup performs global (~/.varena/profile.json) or local (current workspace) varena setup
-// and ensures ~/.varena/vault/ is populated.
+// Setup performs global (~/.kora/profile.json) or local (current workspace) kora setup
+// and ensures ~/.kora/vault/ is populated.
 func Setup(args []string, embeddedAgents fs.FS) error {
 	return setupWithIO(args, embeddedAgents, os.Stdout)
 }
@@ -23,11 +24,11 @@ func Setup(args []string, embeddedAgents fs.FS) error {
 func setupWithIO(args []string, embeddedAgents fs.FS, out io.Writer) error {
 	fsFlags := flag.NewFlagSet("setup", flag.ContinueOnError)
 	fsFlags.SetOutput(out)
-	globalFlag := fsFlags.Bool("global", false, "Save roster & preferences globally to ~/.varena/profile.json")
+	globalFlag := fsFlags.Bool("global", false, "Save roster & preferences globally to ~/.kora/profile.json")
 	localFlag := fsFlags.Bool("local", false, "Apply roster & privacy setup to current workspace only")
-	importGlobal := fsFlags.Bool("import-global", false, "Import roster from ~/.varena/profile.json into local workspace")
+	importGlobal := fsFlags.Bool("import-global", false, "Import roster from ~/.kora/profile.json into local workspace")
 	roleOnly := fsFlags.Bool("role-only", false, "Use Role-Titles Only (strip personal agent names)")
-	vaultOnly := fsFlags.Bool("vault-only", false, "Extract .agents/ skills & personas into ~/.varena/vault/ without modifying current workspace")
+	vaultOnly := fsFlags.Bool("vault-only", false, "Extract .agents/ skills & personas into ~/.kora/vault/ without modifying current workspace")
 	modeFlag := fsFlags.String("mode", "", "Default PROJECT_MODE (hackathon|mvp|bootstrap|prod)")
 	setNames := fsFlags.String("set", "", "Comma-separated id=Name overrides (e.g. rit=Atlas,susu=Nova)")
 	gitignoreRules := fsFlags.Bool("gitignore-rules", true, "Add AGENTS.md, CLAUDE.md, Rules.md, .agents/, .claude/ to .gitignore")
@@ -68,11 +69,18 @@ func setupWithIO(args []string, embeddedAgents fs.FS, out io.Writer) error {
 				return err
 			}
 		} else {
-			fmt.Fprintf(out, "[varena] Vault ready: %d deduplicated skill(s), %d persona(s) -> %s\n", vSkills, vPersonas, vaultDir)
+			fmt.Fprintf(out, "[kora] Vault ready: %d deduplicated skill(s), %d persona(s) -> %s\n", vSkills, vPersonas, vaultDir)
 		}
 	}
 	if *vaultOnly {
 		return nil
+	}
+
+	homeDir, _ := os.UserHomeDir()
+	if homeDir != "" {
+		if envPath, _, createdEnv, envErr := env.Init(homeDir); envErr == nil && createdEnv {
+			fmt.Fprintf(out, "[kora] Global env template ready -> %s\n", envPath)
+		}
 	}
 
 	defaults := models.DefaultAgents()
@@ -81,7 +89,8 @@ func setupWithIO(args []string, embeddedAgents fs.FS, out io.Writer) error {
 		return err
 	}
 
-	if *globalFlag {
+	runningInHome := homeDir != "" && strings.EqualFold(filepath.Clean(cwd), filepath.Clean(homeDir))
+	if *globalFlag || (!*localFlag && runningInHome) {
 		prof := profile.DefaultProfile()
 		if existing, err := profile.LoadGlobalProfile(); err == nil && existing != nil {
 			prof = *existing
@@ -102,7 +111,7 @@ func setupWithIO(args []string, embeddedAgents fs.FS, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "[varena] Global profile saved -> %s (mode=%s, role_only=%v, custom_agents=%d)\n",
+		fmt.Fprintf(out, "[kora] Global profile saved -> %s (mode=%s, role_only=%v, custom_agents=%d)\n",
 			savedPath, prof.DefaultMode, prof.RoleOnlyMode, len(prof.Roster))
 		if !*localFlag {
 			return nil
@@ -153,10 +162,11 @@ func setupWithIO(args []string, embeddedAgents fs.FS, out io.Writer) error {
 		return err
 	}
 
-	// Update .varena/agents.config.json if .varena exists or --local was explicitly passed
-	agentsCfgPath := filepath.Join(cwd, ".varena", "agents.config.json")
-	if _, err := os.Stat(filepath.Join(cwd, ".varena")); err == nil || *localFlag {
-		if err := os.MkdirAll(filepath.Join(cwd, ".varena"), 0o755); err != nil {
+	// Update .kora/agents.config.json if .kora exists or --local was explicitly passed
+	stateDir := models.ResolveWriteStateDir(cwd)
+	agentsCfgPath := filepath.Join(stateDir, "agents.config.json")
+	if _, err := os.Stat(stateDir); err == nil || *localFlag {
+		if err := os.MkdirAll(stateDir, 0o755); err != nil {
 			return err
 		}
 		if err := writeJSONFile(agentsCfgPath, activeAgents); err != nil {
@@ -167,7 +177,7 @@ func setupWithIO(args []string, embeddedAgents fs.FS, out io.Writer) error {
 		}
 	}
 
-	fmt.Fprintf(out, "[varena] Local setup complete: %d skill(s), %d persona(s) -> %s (+ %d instruction file(s) in %s)\n", skills, personas, target, docsCopied, cwd)
+	fmt.Fprintf(out, "[kora] Local setup complete: %d skill(s), %d persona(s) -> %s (+ %d instruction file(s) in %s)\n", skills, personas, target, docsCopied, cwd)
 	return nil
 }
 
@@ -198,13 +208,13 @@ func parseRosterOverrides(raw string) (map[string]profile.RosterOverride, error)
 
 // InstructionGitignoreEntries returns the standard gitignore entries that keep personal agent names out of Git.
 func InstructionGitignoreEntries() []string {
-	return []string{".varena/", "AGENTS.md", "CLAUDE.md", "Rules.md", ".agents/", ".claude/"}
+	return []string{".kora/", "AGENTS.md", "CLAUDE.md", "Rules.md", ".agents/", ".claude/"}
 }
 
 // MediaGitignoreEntries returns the standard gitignore entries that keep heavy design inspirations,
 // reference captures, and video recordings out of remote Git repositories.
 func MediaGitignoreEntries() []string {
-	return []string{".varena/", "ref/", "inspirations/", "*.mp4", "*.mov"}
+	return []string{".kora/", "ref/", "inspirations/", "*.mp4", "*.mov"}
 }
 
 // InstallLocalInstructions writes AGENTS.md, CLAUDE.md, and Rules.md into cwd if embeddedAgents is provided.

@@ -1,6 +1,6 @@
 ---
 name: ponytail-audit
-description: Deep whole-repo security, architecture, and spec-compliance phase-gate audit (/ponytail-audit). Enforces P0-P3 ranked Fix-First queues, Semgrep/Trivy scans, India DPDP checks, and varena scrub privacy verification.
+description: Deep whole-repo security, architecture, and spec-compliance phase-gate audit (/ponytail-audit). Enforces P0-P3 ranked Fix-First queues, Semgrep/Trivy scans, India DPDP checks, and Kora scrub privacy verification.
 ---
 
 # `/ponytail-audit` — Whole-Repo Phase-Gate Audit
@@ -10,7 +10,7 @@ Run before every phase gate, merge, or release. Read-only by default: never modi
 ## Executable Audit Preflight
 ```bash
 # 1. Privacy & secret leak check (blocks personal names in docs/ and unmasked secrets)
-varena scrub
+Kora scrub
 
 # 2. Static security & dependency scans
 semgrep --config auto --severity ERROR --severity WARNING . 2>/dev/null || echo "Semgrep fallback: manual check"
@@ -27,7 +27,7 @@ git status -s && git diff --stat
 4. **Reliability & Edge States:** Check empty/loading/error/offline states, timeouts, retries, idempotency, and graceful degradation.
 5. **Honest Verdicts Only:** Rate every check strictly as `PASS`, `FAIL`, `NOT APPLICABLE`, or `CAN'T VERIFY` (never claim "100% secure").
 
-## Output Format (Write to `.varena/vdocs/AUDIT.md`, Never `docs/`)
+## Output Format (Write to `.kora/vdocs/AUDIT.md`, Never `docs/`)
 Rank all findings `P0 (Blocker)` -> `P1 (High)` -> `P2 (Medium)` -> `P3 (Low)` with:
 1. `file:line` & exact behavior -> 2. Concrete failure/exploit scenario -> 3. Minimal fix -> 4. Re-verification command.
-Keep `.varena/vdocs/AUDIT.md` as the **persistent, git-ignored** audit ledger (NEVER delete it; NEVER place it in `docs/`). Once all fixes are verified live, update `.varena/vdocs/AUDIT.md` to `Verdict: PASS (0 Open Criticals)` (all secrets masked, zero raw secrets) and append sanitized takeaways to `.varena/vdocs/LESSONS.md`.
+Keep `.kora/vdocs/AUDIT.md` as the **persistent, git-ignored** audit ledger (NEVER delete it; NEVER place it in `docs/`). Once all fixes are verified live, update `.kora/vdocs/AUDIT.md` to `Verdict: PASS (0 Open Criticals)` (all secrets masked, zero raw secrets) and append sanitized takeaways to `.kora/vdocs/LESSONS.md`.

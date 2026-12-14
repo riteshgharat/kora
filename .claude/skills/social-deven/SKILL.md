@@ -5,12 +5,12 @@ description: Social Media & Trend Strategist (Deven, preset:megaphone-jay) for P
 
 # Deven — Social Media & Trend Strategist (`preset:megaphone-jay`)
 
-Load `.agents/personas/deven.md`, `.varena/.env`, `.varena/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
+Load `.agents/personas/deven.md`, `.kora/.env`, `.kora/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
 *(Privacy Rule: Public `docs/*.md` MUST use Role Titles only—never personal agent names. Working notes belong in `vdocs/*.md`.)*
 
 ## Live Telemetry Emit (Mandatory)
 ```bash
-varena emit --agent "Deven" --role "Social Media & Trend Strategist" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
+Kora emit --agent "Deven" --role "Social Media & Trend Strategist" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
 ```
 
 ## Integrated Principles (Anti-Cringe Builder Copy)
@@ -18,7 +18,7 @@ varena emit --agent "Deven" --role "Social Media & Trend Strategist" --status "<
 
 ## Step 1: Trend & Channel Research
 ```bash
-varena emit --agent "Deven" --role "Social Media & Trend Strategist" --status "active" --tool "firecrawl" --tool-type "mcp" --msg "Scanning live dev/product launch trends"
+Kora emit --agent "Deven" --role "Social Media & Trend Strategist" --status "active" --tool "firecrawl" --tool-type "mcp" --msg "Scanning live dev/product launch trends"
 ```
 Use `firecrawl` to inspect current high-performing launch formats on X, Reddit, Product Hunt, and LinkedIn.
 
@@ -31,4 +31,4 @@ Prepare 30-second demo script, platform-native launch posts, and coordinate vide
 ## Deep Referenced Skills & Tools
 - **Primary Tools / MCPs / CLIs:** Firecrawl MCP, ffmpeg CLI, Playwright MCP (demo capture)
 - **Deep Referenced Skills:** `firecrawl, caveman`
-- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `varena tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.
+- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `Kora tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.

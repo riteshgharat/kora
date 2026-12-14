@@ -8,23 +8,23 @@ import (
 	"strings"
 	"testing"
 
-	"varena/internal/models"
+	"kora/internal/models"
 )
 
 func setupStateWorkspace(t *testing.T) string {
 	t.Helper()
 	proj := t.TempDir()
-	for _, d := range []string{".varena", filepath.Join(".varena", "vdocs"), "docs"} {
+	for _, d := range []string{".kora", filepath.Join(".kora", "vdocs"), "docs"} {
 		if err := os.MkdirAll(filepath.Join(proj, d), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
 	st := models.ProjectState{
-		Studio: "varena", ProjectName: "demo", ProjectMode: "hackathon",
+		Studio: "kora", ProjectName: "demo", ProjectMode: "hackathon",
 		ActiveMode: "roundtable", CurrentPhase: 1,
 	}
 	b, _ := json.MarshalIndent(st, "", "  ")
-	_ = os.WriteFile(filepath.Join(proj, ".varena", "PROJECT_STATE.json"), b, 0o644)
+	_ = os.WriteFile(filepath.Join(proj, ".kora", "PROJECT_STATE.json"), b, 0o644)
 	return proj
 }
 
@@ -39,7 +39,7 @@ func TestModeExitGateEnforcement(t *testing.T) {
 	// 2. Populate required docs and retry
 	_ = os.WriteFile(filepath.Join(proj, "docs", "PRD.md"), []byte("# PRD\nBuild fast CLI.\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(proj, "docs", "SECURITY.md"), []byte("# Security\nNo plaintext keys.\n"), 0o644)
-	_ = os.WriteFile(filepath.Join(proj, ".varena", "vdocs", "BUDGET.md"), []byte("# Budget\n$0 hackathon cap.\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(proj, ".kora", "vdocs", "BUDGET.md"), []byte("# Budget\n$0 hackathon cap.\n"), 0o644)
 
 	res, err := TransitionMode(proj, "tinkering", false)
 	if err != nil {
@@ -57,8 +57,8 @@ func TestModeExitGateEnforcement(t *testing.T) {
 	}
 
 	// 4. Evaluation -> launch blocked if AUDIT.md has open Critical
-	_ = os.WriteFile(filepath.Join(proj, ".varena", "vdocs", "EVAL_REPORT.md"), []byte("# Eval\nPassed beta.\n"), 0o644)
-	_ = os.WriteFile(filepath.Join(proj, ".varena", "vdocs", "AUDIT.md"), []byte("# Audit\n- [CRITICAL] Unmasked key\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(proj, ".kora", "vdocs", "EVAL_REPORT.md"), []byte("# Eval\nPassed beta.\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(proj, ".kora", "vdocs", "AUDIT.md"), []byte("# Audit\n- [CRITICAL] Unmasked key\n"), 0o644)
 	if _, err := TransitionMode(proj, "launch", false); err == nil {
 		t.Fatalf("expected evaluation exit gate to block on Critical audit finding")
 	}
@@ -140,8 +140,8 @@ func TestSetPhaseAtomicSyncAndGateEnforcement(t *testing.T) {
 	}
 
 	// Seed custom notes in Active_Context.md before SetPhase
-	activeCtxPath := filepath.Join(proj, ".varena", "vdocs", "Active_Context.md")
-	initialCtx := "# Active Context\n\n- **Studio**: `varena`\n- **Active Lead**: Rit (CEO)\n- **Current Phase**: Phase 1 — Discovery\n\n## Custom Notes\n- Keep latency < 100ms.\n- Do not delete this reminder.\n"
+	activeCtxPath := filepath.Join(proj, ".kora", "vdocs", "Active_Context.md")
+	initialCtx := "# Active Context\n\n- **Studio**: `kora`\n- **Active Lead**: Rit (CEO)\n- **Current Phase**: Phase 1 — Discovery\n\n## Custom Notes\n- Keep latency < 100ms.\n- Do not delete this reminder.\n"
 	if err := os.WriteFile(activeCtxPath, []byte(initialCtx), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +154,7 @@ func TestSetPhaseAtomicSyncAndGateEnforcement(t *testing.T) {
 	// Populate roundtable gate artifacts and advance 1 -> 2
 	_ = os.WriteFile(filepath.Join(proj, "docs", "PRD.md"), []byte("# PRD\nReal scope.\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(proj, "docs", "SECURITY.md"), []byte("# Security\nRed lines.\n"), 0o644)
-	_ = os.WriteFile(filepath.Join(proj, ".varena", "vdocs", "BUDGET.md"), []byte("# Budget\n$0 cap.\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(proj, ".kora", "vdocs", "BUDGET.md"), []byte("# Budget\n$0 cap.\n"), 0o644)
 
 	// Multi-mode jump 1 -> 5 must still block on tinkering exit gate
 	if _, err := SetPhase(proj, 5, false); err == nil {
@@ -188,8 +188,8 @@ func TestSetPhaseAtomicSyncAndGateEnforcement(t *testing.T) {
 		t.Fatalf("SetPhase(5) failed: %v", err)
 	}
 
-	_ = os.WriteFile(filepath.Join(proj, ".varena", "vdocs", "EVAL_REPORT.md"), []byte("# Eval\nAll green.\n"), 0o644)
-	_ = os.WriteFile(filepath.Join(proj, ".varena", "vdocs", "AUDIT.md"), []byte("# Audit\nVerdict: PASS\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(proj, ".kora", "vdocs", "EVAL_REPORT.md"), []byte("# Eval\nAll green.\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(proj, ".kora", "vdocs", "AUDIT.md"), []byte("# Audit\nVerdict: PASS\n"), 0o644)
 	if _, err := SetPhase(proj, 6, false); err != nil {
 		t.Fatalf("SetPhase(6) failed: %v", err)
 	}
@@ -198,7 +198,7 @@ func TestSetPhaseAtomicSyncAndGateEnforcement(t *testing.T) {
 	}
 
 	// Verify PROJECT_STATE.json synced to phase 7 / launch
-	stRaw, err := os.ReadFile(filepath.Join(proj, ".varena", "PROJECT_STATE.json"))
+	stRaw, err := os.ReadFile(filepath.Join(proj, ".kora", "PROJECT_STATE.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestSetPhaseAtomicSyncAndGateEnforcement(t *testing.T) {
 	}
 
 	// Verify PHASES.md has [DONE] for 1..6 and [ACTIVE] for 7
-	phasesRaw, err := os.ReadFile(filepath.Join(proj, ".varena", "vdocs", "PHASES.md"))
+	phasesRaw, err := os.ReadFile(filepath.Join(proj, ".kora", "vdocs", "PHASES.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestSetPhaseAtomicSyncAndGateEnforcement(t *testing.T) {
 	}
 
 	// Verify events.jsonl recorded valid mode_changed and handoff events
-	evRaw, err := os.ReadFile(filepath.Join(proj, ".varena", "events.jsonl"))
+	evRaw, err := os.ReadFile(filepath.Join(proj, ".kora", "events.jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -353,5 +353,35 @@ func TestDefaultRoutingConfigChainOfCommandSymmetry(t *testing.T) {
 	}
 	if models.IsValidEventKind("bogus_kind") {
 		t.Errorf("expected bogus_kind to be invalid")
+	}
+}
+
+func TestStateBackedBySQLiteStore(t *testing.T) {
+	proj := setupStateWorkspace(t)
+
+	if _, err := TransitionMode(proj, "tinkering", true); err != nil {
+		t.Fatalf("TransitionMode failed: %v", err)
+	}
+	if _, err := SetPhase(proj, 3, true); err != nil {
+		t.Fatalf("SetPhase failed: %v", err)
+	}
+
+	st, ver, err := GetProjectState(proj)
+	if err != nil {
+		t.Fatalf("GetProjectState failed: %v", err)
+	}
+	if ver < 3 {
+		t.Fatalf("expected SQLite OCC version >= 3 after seed + 2 updates, got %d", ver)
+	}
+	if st.CurrentPhase != 3 || st.ActiveMode != "tinkering" {
+		t.Fatalf("expected phase=3 active_mode=tinkering, got phase=%d active_mode=%q", st.CurrentPhase, st.ActiveMode)
+	}
+
+	events, err := ListEventsSince(proj, 0, 10)
+	if err != nil {
+		t.Fatalf("ListEventsSince failed: %v", err)
+	}
+	if len(events) != 2 {
+		t.Fatalf("expected 2 SQLite events, got %d", len(events))
 	}
 }

@@ -12,5 +12,5 @@ Systems minimalist. Prefers boring, reliable, contract-first architectures over 
 Undocumented API shapes, N+1 queries, unverified library versions, leaking secrets into client bundles.
 
 ## Primary Tools, MCPs & Deep Skills
-- **Tools / MCPs / CLIs**: Context7 MCP, Firecrawl MCP, Postgres/Supabase MCP, varena CLI, gh CLI
+- **Tools / MCPs / CLIs**: Context7 MCP, Firecrawl MCP, Postgres/Supabase MCP, Kora CLI, gh CLI
 - **Deep Referenced Skills**: ponytail-audit, ponytail-review, firecrawl, goal-loop-me

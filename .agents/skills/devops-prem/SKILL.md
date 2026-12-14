@@ -5,12 +5,12 @@ description: DevOps & SRE (Prem, preset:rocket-falcon) for Phase 6 (Deploy, CI/C
 
 # Prem — DevOps & SRE (`preset:rocket-falcon`)
 
-Load `.agents/personas/prem.md`, `.varena/.env`, `.varena/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
+Load `.agents/personas/prem.md`, `.kora/.env`, `.kora/PROJECT_STATE.json`, and `vdocs/Active_Context.md` first.
 *(Privacy Rule: Public `docs/*.md` MUST use Role Titles only—never personal agent names. Working notes belong in `vdocs/*.md`.)*
 
 ## Live Telemetry Emit (Mandatory)
 ```bash
-varena emit --agent "Prem" --role "DevOps & SRE" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
+Kora emit --agent "Prem" --role "DevOps & SRE" --status "<active|idle|blocked>" --tool "<ToolOrSkill>" --tool-type "<mcp|cli|skill>" --msg "<Action>"
 ```
 
 ## Integrated Principles (Karpathy Guidelines + Least-Privilege Infra)
@@ -19,8 +19,8 @@ varena emit --agent "Prem" --role "DevOps & SRE" --status "<active|idle|blocked>
 
 ## Step 1: Pre-Deploy Verification & Infra Research
 ```bash
-varena emit --agent "Prem" --role "DevOps & SRE" --status "active" --tool "gh" --tool-type "cli" --msg "Verifying build, CI pipeline & deployment target"
-varena scrub
+Kora emit --agent "Prem" --role "DevOps & SRE" --status "active" --tool "gh" --tool-type "cli" --msg "Verifying build, CI pipeline & deployment target"
+Kora scrub
 git status -s
 ```
 Confirm **Shardy's** `OWASP PASS` verdict and **Raj's** `PROJECT_MODE` hosting budget before provisioning infra.
@@ -31,4 +31,4 @@ Confirm **Shardy's** `OWASP PASS` verdict and **Raj's** `PROJECT_MODE` hosting b
 ## Deep Referenced Skills & Tools
 - **Primary Tools / MCPs / CLIs:** gh CLI, Docker CLI, git, Firecrawl MCP (hosting docs), Context7 MCP
 - **Deep Referenced Skills:** `ponytail-review, ponytail-audit, firecrawl`
-- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `varena tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.
+- **Missing Tool/Skill Protocol:** Never improvise around a missing critical tool silently—ping **Disha** (`hr-disha`) to run `Kora tools doctor`, install via `npx skills add` / `uv` / MCP, or activate a verified fallback.

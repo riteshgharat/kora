@@ -5,7 +5,7 @@ description: Cross-platform non-slop UI foundation router. Selects @base-ui/reac
 
 # Cross-Platform Custom UI System Router
 
-Check `VARENA_UI_LIBRARY` in `.varena/.env` (`auto | base-ui | heroui | custom | shadcn`). Follow the **3-Layer Custom Component Pattern**: *Semantic Tokens (`docs/DESIGN.md`) -> Headless Behavior/A11y Primitive -> Branded Surface Component*.
+Check `KORA_UI_LIBRARY` in `.kora/.env` (`auto | base-ui | heroui | custom | shadcn`). Follow the **3-Layer Custom Component Pattern**: *Semantic Tokens (`docs/DESIGN.md`) -> Headless Behavior/A11y Primitive -> Branded Surface Component*.
 
 ## Platform & Library Selection Matrix
 | Target | Preferred Foundation | When to Choose | Custom Component Rule |

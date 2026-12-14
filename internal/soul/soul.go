@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"varena/internal/models"
+	"kora/internal/models"
 )
 
 const (
@@ -37,21 +37,21 @@ type AgentReputation struct {
 	History             []ReputationEntry `json:"history"`
 }
 
-// ReputationLedger is persisted at ~/.varena/reputation.json.
+// ReputationLedger is persisted at ~/.kora/reputation.json.
 type ReputationLedger struct {
 	SchemaVersion string                     `json:"schema_version"`
 	UpdatedAt     time.Time                  `json:"updated_at"`
 	Agents        map[string]AgentReputation `json:"agents"`
 }
 
-// GlobalSoulsDir returns <homeDir>/.varena/souls.
+// GlobalSoulsDir returns <homeDir>/.kora/souls.
 func GlobalSoulsDir(homeDir string) string {
-	return filepath.Join(homeDir, ".varena", "souls")
+	return filepath.Join(homeDir, ".kora", "souls")
 }
 
-// LocalSoulsDir returns <cwd>/.varena/souls.
+// LocalSoulsDir returns <cwd>/.kora/souls.
 func LocalSoulsDir(cwd string) string {
-	return filepath.Join(cwd, ".varena", "souls")
+	return filepath.Join(cwd, ".kora", "souls")
 }
 
 // DefaultNonNegotiables returns seed craft rules for a given agent.
@@ -113,7 +113,7 @@ type parsedSoul struct {
 	Scars          []string
 }
 
-// EnsureGlobalSouls ensures <homeDir>/.varena/souls/<agent_id>.md exists for each agent.
+// EnsureGlobalSouls ensures <homeDir>/.kora/souls/<agent_id>.md exists for each agent.
 // Existing global soul files and their promoted scars are preserved untouched.
 func EnsureGlobalSouls(homeDir string, agents []models.AgentConfig) error {
 	resolvedHome, err := resolveHomeDir(homeDir)
@@ -146,7 +146,7 @@ func EnsureGlobalSouls(homeDir string, agents []models.AgentConfig) error {
 }
 
 // SyncLocalSouls ensures global souls exist and merges global + local scars (deduplicated)
-// into <cwd>/.varena/souls/<agent_id>.md.
+// into <cwd>/.kora/souls/<agent_id>.md.
 func SyncLocalSouls(cwd, homeDir string, agents []models.AgentConfig) error {
 	if strings.TrimSpace(cwd) == "" {
 		return fmt.Errorf("cwd is required")
@@ -226,7 +226,7 @@ func AppendScar(cwd, homeDir, agentID, scar string) error {
 }
 
 // InjectSoulsIntoWorkspace updates .agents/personas/<id>.md, .claude/agents/<id>.md,
-// and .varena/agents.config.json (when present) with Soul/Scar memory and reputation escalation flags.
+// and .kora/agents.config.json (when present) with Soul/Scar memory and reputation escalation flags.
 func InjectSoulsIntoWorkspace(cwd string, agents []models.AgentConfig, rep *ReputationLedger, roleOnly bool) error {
 	if strings.TrimSpace(cwd) == "" {
 		return fmt.Errorf("cwd is required")
@@ -274,8 +274,8 @@ func InjectSoulsIntoWorkspace(cwd string, agents []models.AgentConfig, rep *Repu
 		}
 	}
 
-	// Update .varena/agents.config.json if present without breaking existing fields.
-	cfgPath := filepath.Join(cwd, ".varena", "agents.config.json")
+	// Update .kora/agents.config.json if present without breaking existing fields.
+	cfgPath := filepath.Join(models.ResolveWriteStateDir(cwd), "agents.config.json")
 	rawCfg, err := os.ReadFile(cfgPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -388,7 +388,7 @@ func renderInjectedBlock(agent models.AgentConfig, nonNeg string, scars []string
 	b.WriteString("- **Non-Negotiables:** " + nonNegText + "\n")
 
 	if rep != nil && rep.HeavyModelRequired {
-		b.WriteString(fmt.Sprintf("- **Reputation:** [ESCALATED: VARENA_HEAVY_MODEL + Mandatory Verify Loop] (Score: %d | Tier: %s)\n", rep.Score, rep.Tier))
+		b.WriteString(fmt.Sprintf("- **Reputation:** [ESCALATED: KORA_HEAVY_MODEL + Mandatory Verify Loop] (Score: %d | Tier: %s)\n", rep.Score, rep.Tier))
 	} else if rep != nil {
 		tier := rep.Tier
 		if tier == "" {
@@ -558,7 +558,7 @@ func findAgentMeta(cwd, id string) models.AgentConfig {
 
 func loadWorkspaceAgents(cwd string) []models.AgentConfig {
 	if strings.TrimSpace(cwd) != "" {
-		raw, err := os.ReadFile(filepath.Join(cwd, ".varena", "agents.config.json"))
+		raw, err := os.ReadFile(filepath.Join(models.ResolveReadStateDir(cwd), "agents.config.json"))
 		if err == nil {
 			var agents []models.AgentConfig
 			if json.Unmarshal(raw, &agents) == nil && len(agents) > 0 {
@@ -581,7 +581,7 @@ func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dir, ".varena-tmp-*")
+	tmp, err := os.CreateTemp(dir, ".kora-tmp-*")
 	if err != nil {
 		return err
 	}

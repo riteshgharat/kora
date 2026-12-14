@@ -1,6 +1,6 @@
 param(
     [double]$DelaySec = 1.8,
-    [string]$Bin = "varena"
+    [string]$Bin = "Kora"
 )
 
 $ErrorActionPreference = "Continue"
@@ -39,8 +39,8 @@ function Send-Event {
     Start-Sleep -Seconds $DelaySec
 }
 
-Write-Host "`n=== STARTING VARENA 4-MODE VISUAL DEMO ===" -ForegroundColor Green
-Write-Host "Make sure 'varena up' is running and Auto-Follow is ON.`n" -ForegroundColor Yellow
+Write-Host "`n=== STARTING Kora 4-MODE VISUAL DEMO ===" -ForegroundColor Green
+Write-Host "Make sure 'Kora up' is running and Auto-Follow is ON.`n" -ForegroundColor Yellow
 
 # MODE 1: THE WAR ROOM
 Send-Event -Agent 'Rit' -Role 'CEO & Orchestrator' -Region 'war_room' -Kind 'mode_changed' -Msg 'Entering Mode 1: Round-Table (mvp)'
@@ -51,7 +51,7 @@ Send-Event -Agent 'Shardy' -Role 'QA Lead & Security Auditor' -Region 'war_room'
 Send-Event -Agent 'Susu' -Role 'Product Manager' -Region 'war_room' -Artifact 'docs/PRD.md' -Kind 'artifact_ready' -From 'Susu' -To 'Rit' -Msg 'Round 3 Tie-Break passed: MVP scope locked'
 
 # HR STAFFING: STUDIO LOUNGE & HR ENTRY DOOR
-Send-Event -Agent 'Disha' -Role 'HR & Talent Provisioner' -Region 'lounge' -Kind 'dispatch' -From 'Rit' -To 'Disha' -Msg 'Running varena staff from PRD + ARCHITECTURE'
+Send-Event -Agent 'Disha' -Role 'HR & Talent Provisioner' -Region 'lounge' -Kind 'dispatch' -From 'Rit' -To 'Disha' -Msg 'Running Kora staff from PRD + ARCHITECTURE'
 Send-Event -Agent 'Tejas' -Role 'AI & ML Integration Expert' -Region 'lounge' -Kind 'hired' -From 'Disha' -To 'Tejas' -Tool 'Hugging Face MCP' -ToolType 'mcp' -Msg 'Hired via HR Entry Door -> walking to Maker Lab'
 Send-Event -Agent 'Ayush' -Role 'Web Frontend Engineer' -Region 'lounge' -Kind 'hired' -From 'Disha' -To 'Ayush' -Tool 'landing-page-design' -ToolType 'skill' -Msg 'Hired via HR Entry Door -> walking to Maker Lab'
 Send-Event -Agent 'Chetas' -Role 'Backend Engineer' -Region 'lounge' -Kind 'hired' -From 'Disha' -To 'Chetas' -Tool 'Postgres/Supabase MCP' -ToolType 'mcp' -Msg 'Hired via HR Entry Door -> walking to Maker Lab'
